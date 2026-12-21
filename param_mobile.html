@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<style>
+:root { --bg-app:#1e88e5; --card-bg:#fff; --text-main:#0f172a; --text-muted:#64748b; --accent:#1e88e5; --border:#cbd5e1; }
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;width:100%;max-width:100vw;overflow-x:hidden;-webkit-text-size-adjust:100%;touch-action:pan-y;background:var(--bg-app);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:14px;text-align:left}
+body.mode-arburg{background:#14191f;color:#f1f5f9;font-family:'Courier New',Consolas,monospace;font-size:12px;--accent:#2563eb}
+
+.app-shell{padding:8px 8px 158px;display:flex;flex-direction:column;gap:8px}
+body.mode-arburg .app-shell{padding:8px 8px 158px}
+
+/* --- STYLE HMI UMUM (COOLMAY / ASSEMBLY 1) --- */
+.hmi-frame{background:#b5b5b5;border:2px solid #37474f;border-radius:10px;overflow:hidden;box-shadow:0 3px 10px rgba(0,0,0,0.25)}
+.machine-header{background:#9e9e9e;border-bottom:2px solid #424242;padding:10px 12px;font-size:14px;font-weight:700;color:#111;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.machine-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge-count{flex:0 0 auto;font-size:11px;background:#334155;color:#fff;padding:4px 8px;border-radius:999px;font-weight:600;white-space:nowrap}
+.search-bar{background:#cfcfcf;padding:8px;border-bottom:2px solid #555}
+.search-bar input{width:100%;min-height:42px;padding:8px 12px;border:1px solid #64748b;border-radius:8px;font-size:14px;background:#fff;text-align:left}
+.table-header{display:grid;grid-template-columns:minmax(0,1fr) 96px;background:#bdbdbd;border-bottom:2px solid #424242;font-weight:700;font-size:12px;color:#111}
+.table-header div{padding:8px 10px;text-align:left}.table-header div:last-child{border-left:2px solid #555;text-align:right}
+.param-container{background:#dc5a47}
+.param-row{display:grid;grid-template-columns:minmax(0,1fr) 96px;border-bottom:1px solid rgba(255,255,255,0.28);cursor:pointer;min-height:46px}
+.cell-name{background:#dc5a47;color:#ffffff;font-weight:600;font-size:13px;padding:9px 10px;border-right:1px solid rgba(255,255,255,0.28);display:flex;align-items:center;overflow-wrap:anywhere;text-align:left}
+.cell-val{background:#dc5a47;color:#ffffff;font-weight:700;font-size:13px;padding:9px 8px;display:flex;align-items:center;justify-content:flex-end;white-space:nowrap}
+.param-row.selected .cell-name{background:#b63e2d;color:#ffffff}
+.param-row.selected .cell-val{background:#66bb6a;color:#052e16;box-shadow:inset 0 0 0 2px #1b5e20}
+
+/* --- STYLE KALU_ASSEMBLY_2 (TEMA BIRU CERAH HMI, TANPA HEADER ALARM) --- */
+body.mode-assy2{background:#2563eb;--accent:#2563eb}
+body.mode-assy2 .hmi-frame{background:#6ba5df;border-color:#1e40af}
+body.mode-assy2 .machine-header{background:#1d4ed8;border-bottom-color:#1e3a8a;color:#ffffff}
+body.mode-assy2 .badge-count{background:#0f172a;color:#dbeafe}
+body.mode-assy2 .search-bar{background:#dbeafe;border-bottom-color:#60a5fa}
+body.mode-assy2 .table-header{background:#3b82f6;border-bottom-color:#1d4ed8;color:#ffffff}
+body.mode-assy2 .table-header div:last-child{border-left-color:#1d4ed8}
+body.mode-assy2 .param-container{background:#6ba5df}
+body.mode-assy2 .param-row{border-bottom:1px solid rgba(255,255,255,0.32);min-height:48px}
+body.mode-assy2 .cell-name{background:#6ba5df;color:#ffffff;border-right:1px solid rgba(255,255,255,0.32);font-weight:700}
+body.mode-assy2 .cell-val{background:#6ba5df;color:#ffffff;padding:6px 8px;justify-content:center}
+body.mode-assy2 .param-row:nth-child(even) .cell-name{background:#7fb3e6;color:#ffffff}
+body.mode-assy2 .param-row:nth-child(even) .cell-val{background:#7fb3e6;color:#ffffff}
+body.mode-assy2 .param-row.is-on .cell-val{background:#4ea854;color:#052e16;border-radius:6px;box-shadow:inset 0 0 0 1px #14532d}
+body.mode-assy2 .param-row.selected .cell-name{background:#1e40af;color:#ffffff}
+body.mode-assy2 .param-row.selected .cell-val{background:#facc15;color:#0f172a;box-shadow:inset 0 0 0 2px #854d0e}
+body.mode-assy2 .detail-card{border-top-color:#2563eb}
+body.mode-assy2 .det-func{border-left-color:#2563eb}
+body.mode-assy2 .btn-hist{background:#dbeafe;color:#1e3a8a}
+body.mode-assy2 .btn-back{background:#1e40af;color:#f8fafc;border:1px solid #60a5fa}
+
+/* --- STYLE MESIN 8000 (SLATE + AMBER SETTINGS HMI) --- */
+body.mode-8000{background:#23262b;--accent:#d97706}
+body.mode-8000 .hmi-frame{background:#334155;border-color:#0f172a}
+body.mode-8000 .machine-header{background:#1b1e23;border-bottom-color:#475569;color:#f6c445}
+body.mode-8000 .badge-count{background:#334155;color:#fde68a;border:1px solid #64748b}
+body.mode-8000 .search-bar{background:#2c3542;border-bottom-color:#475569}
+body.mode-8000 .search-bar input{background:#0f172a;color:#f8fafc;border-color:#64748b}
+body.mode-8000 .table-header{background:#334155;border-bottom-color:#0f172a;color:#f8fafc}
+body.mode-8000 .table-header div:last-child{border-left-color:#64748b}
+body.mode-8000 .param-container{background:#64748b}
+body.mode-8000 .param-row{border-bottom:1px solid #475569;min-height:46px}
+body.mode-8000 .cell-name{background:#9fb0c7;color:#0f172a;border-right:1px solid #64748b;font-weight:700}
+body.mode-8000 .cell-val{background:#9fb0c7;color:#0f172a;justify-content:flex-end;padding:9px 10px}
+body.mode-8000 .param-row:nth-child(even) .cell-name{background:#cbd5e1;color:#0f172a}
+body.mode-8000 .param-row:nth-child(even) .cell-val{background:#cbd5e1;color:#0f172a}
+body.mode-8000 .param-row.is-on .cell-val{background:#4ea854;color:#052e16}
+body.mode-8000 .param-row.selected .cell-name{background:#f6c445;color:#111827}
+body.mode-8000 .param-row.selected .cell-val{background:#eab308;color:#0f172a;box-shadow:inset 0 0 0 2px #713f12}
+body.mode-8000 .detail-card{background:#1e2228;color:#f3f4f6;border-top-color:#f6c445}
+body.mode-8000 .det-label{color:#cbd5e1}
+body.mode-8000 .det-name{color:#f6c445}
+body.mode-8000 .det-func{background:#2b303a;color:#e5e7eb;border-left-color:#f6c445}
+body.mode-8000 .btn-edit{background:#d97706;color:#fff}
+body.mode-8000 .btn-hist{background:#374151;color:#f9fafb;border:1px solid #4b5563}
+body.mode-8000 .btn-back{background:#111827;color:#e5e7eb;border:1px solid #6b7280}
+
+/* --- STYLE COATING (LIST MEMANJANG 3 KOLOM: B, C, E + PEMBATAS HEADER/SUB-HEADER) --- */
+body.mode-coating{background:#1e293b;--accent:#0f766e}
+.coat-frame{background:#e2e8f0;border:2px solid #0f766e;border-radius:12px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,0.28)}
+.coat-header{background:#0f766e;color:#f8fafc;border-bottom:2px solid #115e59;padding:11px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.coat-title{font-size:14px;font-weight:800;letter-spacing:.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.coat-search{background:#f1f5f9;padding:8px;border-bottom:1px solid #cbd5e1}
+.coat-search input{width:100%;min-height:42px;padding:8px 12px;border:1px solid #94a3b8;border-radius:8px;font-size:14px;background:#fff;color:#0f172a;text-align:left}
+.coat-legend{background:#cbd5e1;color:#1e293b;padding:6px 12px;font-size:11px;font-weight:700;display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #94a3b8}
+.coat-list{padding:8px;display:flex;flex-direction:column;gap:7px;background:#e2e8f0}
+.coat-card{background:#ffffff;border:1px solid #cbd5e1;border-left:4px solid #0f766e;border-radius:9px;padding:9px 11px;cursor:pointer;display:flex;flex-direction:column;gap:5px;transition:box-shadow .12s ease,border-color .12s ease}
+.coat-card.selected{border-color:#0284c7;border-left-color:#0284c7;box-shadow:0 0 0 2px rgba(2,132,199,0.28);background:#f0f9ff}
+.coat-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.coat-param{font-size:13.5px;font-weight:700;color:#0f172a;overflow-wrap:anywhere;flex:1 1 auto}
+.coat-meta{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.coat-val{display:inline-block;font-size:12.5px;font-weight:800;color:#0f172a;background:#f1f5f9;border:1px solid #cbd5e1;padding:1px 7px;border-radius:6px;white-space:nowrap;vertical-align:baseline}
+.coat-val.is-on{background:#dcfce7;color:#166534;border-color:#86efac}
+.coat-val.is-off{background:#f1f5f9;color:#475569;border-color:#cbd5e1}
+.coat-unit{font-size:11.5px;font-weight:600;color:#475569;background:#e2e8f0;padding:2px 7px;border-radius:6px;white-space:nowrap}
+.coat-subline{font-size:11px;color:#64748b;display:flex;justify-content:space-between;gap:8px}
+
+/* Pembatas Station: Header & Sub-Header (Read-Only) */
+.coat-card.is-header{background:#991b1b;border-color:#7f1d1d;border-left:5px solid #fecaca;margin-top:4px;cursor:pointer}
+.coat-card.is-header .coat-param{color:#ffffff;font-size:13.5px;font-weight:800;letter-spacing:.2px}
+.coat-card.is-header .coat-tag{background:rgba(255,255,255,0.18);color:#fee2e2;border:1px solid rgba(255,255,255,0.35);font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;text-transform:uppercase}
+.coat-card.is-header.selected{box-shadow:0 0 0 2px #fca5a5}
+
+.coat-card.is-subheader{background:#fef3c7;border-color:#f59e0b;border-left:5px solid #d97706;margin-left:6px;cursor:pointer}
+.coat-card.is-subheader .coat-param{color:#78350f;font-size:13px;font-weight:800}
+.coat-card.is-subheader .coat-tag{background:#fde68a;color:#92400e;border:1px solid #f59e0b;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;text-transform:uppercase}
+.coat-card.is-subheader.selected{box-shadow:0 0 0 2px #f59e0b}
+
+body.mode-coating .detail-card{border-top-color:#0f766e}
+body.mode-coating .det-func{border-left-color:#0f766e}
+body.mode-coating .btn-edit{background:#0f766e;color:#fff}
+
+/* --- STYLE HUSKY (LIST MEMANJANG + KOLOM B, C, H, I + EDIT C & I) --- */
+body.mode-husky{background:#1e293b;--accent:#0284c7}
+.husky-frame{background:#e2e8f0;border:2px solid #0369a1;border-radius:12px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,0.28)}
+.husky-header{background:#0369a1;color:#f8fafc;border-bottom:2px solid #075985;padding:11px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.husky-title{font-size:14px;font-weight:800;letter-spacing:.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.husky-search{background:#f1f5f9;padding:8px;border-bottom:1px solid #cbd5e1}
+.husky-search input{width:100%;min-height:42px;padding:8px 12px;border:1px solid #94a3b8;border-radius:8px;font-size:14px;background:#fff;color:#0f172a;text-align:left}
+.husky-list{padding:8px;display:flex;flex-direction:column;gap:7px;background:#e2e8f0}
+.husky-card{background:#ffffff;border:1px solid #cbd5e1;border-left:4px solid #0284c7;border-radius:9px;padding:9px 11px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.husky-card.selected{border-color:#0284c7;border-left-color:#0369a1;box-shadow:0 0 0 2px rgba(2,132,199,0.28);background:#f0f9ff}
+.husky-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.husky-param{font-size:13.5px;font-weight:700;color:#0f172a;overflow-wrap:anywhere}
+.husky-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.husky-val{font-size:12.5px;font-weight:800;color:#0f172a;background:#e0f2fe;border:1px solid #7dd3fc;padding:1px 8px;border-radius:6px;white-space:nowrap}
+.husky-val.is-on{background:#dcfce7;color:#166534;border-color:#86efac}
+.husky-val.is-off{background:#f1f5f9;color:#475569;border-color:#cbd5e1}
+.husky-state{font-size:11.5px;font-weight:700;color:#334155;background:#f1f5f9;border:1px solid #cbd5e1;padding:1px 7px;border-radius:6px;white-space:nowrap}
+.husky-detail{font-size:11.5px;color:#475569;overflow-wrap:anywhere}
+body.mode-husky .detail-card{border-top-color:#0284c7}
+body.mode-husky .det-func{border-left-color:#0284c7}
+body.mode-husky .btn-edit{background:#0284c7;color:#fff}
+
+/* --- STYLE WITTMANN (NOTEPAD++ / C++ INLINE) --- */
+.npp-frame{background:#fff;border:2px solid #334155;border-radius:10px;overflow:hidden;box-shadow:0 3px 10px rgba(0,0,0,0.25)}
+.npp-header{background:#e2e8f0;border-bottom:1px solid #94a3b8;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.npp-tab{min-width:0;background:#fff;padding:6px 10px;border-radius:7px;border-top:3px solid #f97316;font-family:ui-monospace,Consolas,monospace;font-size:12px;font-weight:700;color:var(--text-main);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.npp-search{background:#f1f5f9;padding:8px;border-bottom:1px solid var(--border)}
+.npp-search input{width:100%;min-height:42px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:ui-monospace,Consolas,monospace;background:#fff;text-align:left}
+.npp-body{font-family:ui-monospace,'Consolas','Courier New',monospace;font-size:13px}
+.npp-row{display:flex;border-bottom:1px solid #f1f5f9;cursor:pointer;align-items:stretch;min-height:44px}
+.npp-gutter{flex:0 0 54px;background:#f1f5f9;color:#475569;text-align:right;padding:9px 8px;border-right:1px solid var(--border);user-select:none;font-size:12px;font-weight:700;white-space:nowrap}
+.npp-code{flex:1 1 auto;min-width:0;padding:9px 10px;display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:6px;color:#1e293b;overflow-wrap:anywhere;text-align:left;line-height:1.4}
+.npp-row.selected .npp-gutter{background:#dbeafe;color:#1d4ed8;font-weight:800}
+.npp-row.selected .npp-code{background:#eff6ff;box-shadow:inset 3px 0 0 #2563eb}
+.kw-blue{color:#00f;font-weight:700}.kw-purple{color:#7c3aed;font-weight:700}
+.kw-val{color:#b91c1c;font-weight:700;background:#fef2f2;border:1px solid #fecaca;padding:1px 6px;border-radius:5px;white-space:nowrap;font-size:12px}
+
+/* --- STYLE ARBURG (1 KOLOM MEMANJANG + FOOTER STANDAR + HEADER/SUB-HEADER) --- */
+.arb-box{background:#232a32;border:2px solid #94a3b8;border-radius:10px;overflow:hidden;box-shadow:0 3px 12px rgba(0,0,0,0.35)}
+.arb-header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:#1b222a;border-bottom:2px solid #94a3b8;font-size:13.5px;font-weight:700;color:#f8fafc}
+.arb-search{padding:8px;background:#182028;border-bottom:1px solid #475569}
+.arb-search input{width:100%;min-height:42px;padding:8px 12px;border:1px solid #64748b;border-radius:8px;background:#0f172a;color:#fde047;font-family:inherit;font-size:13px;text-align:left}
+.arb-list{display:flex;flex-direction:column}
+.arb-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;min-height:46px;border-bottom:1px solid #334155;cursor:pointer;background:#232a32}
+.arb-item:nth-child(even){background:#27303a}
+.arb-item .lbl{color:#f8fafc;overflow-wrap:anywhere;flex:1 1 auto;font-weight:600}
+.arb-item .val-wrap{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.arb-item .val{color:#4ade80;font-weight:700;white-space:nowrap}
+.arb-item .unit{color:#94a3b8;font-size:11.5px;white-space:nowrap}
+.arb-item.selected{background:#1d4ed8}
+.arb-item.selected .val{background:#facc15;color:#0f172a;padding:1px 6px;border-radius:4px}
+.arb-item.selected .unit{color:#e2e8f0}
+.arb-item.is-header{background:#1e3a8a;border-top:1px solid #60a5fa;border-bottom:1px solid #60a5fa;cursor:pointer}
+.arb-item.is-header .lbl{color:#ffffff;font-weight:800;letter-spacing:.2px}
+.arb-item.is-header .badge-hdr{background:#facc15;color:#0f172a;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:4px;white-space:nowrap}
+.arb-item.is-subheader{background:#0f172a;border-bottom:1px solid #475569;cursor:pointer}
+.arb-item.is-subheader .lbl{color:#cbd5e1;font-weight:700}
+.arb-item.is-subheader .badge-sub{background:#1e293b;color:#93c5fd;border:1px solid #475569;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:4px;white-space:nowrap}
+body.mode-arburg .detail-card{background:#111827;color:#f8fafc;border-top-color:#3b82f6;font-family:'Segoe UI',system-ui,-apple-system,sans-serif}
+body.mode-arburg .det-label{color:#94a3b8}
+body.mode-arburg .det-name{color:#f8fafc}
+body.mode-arburg .det-func{background:#1e293b;color:#fde047;border-left-color:#3b82f6}
+body.mode-arburg .btn-edit{background:#2563eb;color:#ffffff}
+body.mode-arburg .btn-hist{background:#1e293b;color:#f8fafc;border:1px solid #475569}
+body.mode-arburg .btn-back{background:#0f172a;color:#e2e8f0;border:1px solid #64748b}
+
+/* --- DETAIL CARD STANDAR (NON-ARBURG) --- */
+.detail-card{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card-bg);border-radius:14px 14px 0 0;padding:10px 12px 12px;box-shadow:0 -4px 14px rgba(0,0,0,0.25);border-top:2px solid #93c5fd;text-align:left}
+.det-label{font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
+.det-name{font-size:13px;font-weight:700;color:var(--text-main);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.det-func{font-size:12.5px;color:#334155;background:#f1f5f9;padding:7px 10px;border-radius:8px;border-left:4px solid var(--accent);margin-bottom:8px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.btn-group{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn-group-3{display:grid;grid-template-columns:1.15fr 1fr 0.85fr;gap:7px}
+.btn{min-height:42px;padding:9px 8px;border:none;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;letter-spacing:.2px}
+.btn:disabled{opacity:0.5;cursor:not-allowed}
+.btn-edit{background:var(--accent);color:#fff}
+.btn-hist{background:#e2e8f0;color:#1e293b;border:1px solid #cbd5e1}
+.btn-back{background:#334155;color:#f1f5f9;border:1px solid #64748b}
+
+/* --- MODAL EDIT & HISTORY --- */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(15,23,42,.65);align-items:flex-end;justify-content:center;z-index:99;font-family:system-ui,sans-serif;color:#0f172a}
+.modal-box{background:#fff;width:100%;max-width:540px;border-radius:16px 16px 0 0;padding:16px 16px 22px;max-height:85vh;overflow-y:auto;-webkit-overflow-scrolling:touch;text-align:left}
+.modal-box h3{font-size:16px;margin:0 0 12px;color:var(--accent)}
+.form-group{margin-bottom:10px}.form-group label{display:block;font-size:12px;font-weight:700;margin-bottom:4px;color:#475569}
+.form-group input,.form-group textarea{width:100%;min-height:42px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-size:14px;text-align:left}
+.edit-warn{display:none;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;font-size:12.5px;font-weight:600;line-height:1.35}
+.hist-item{border-bottom:1px solid #e2e8f0;padding:9px 0;font-size:12px;color:#334155;line-height:1.45}
+.hist-note{margin-top:3px;font-style:italic;color:#475569}
+
+/* --- FULL-SCREEN FREEZE LOCK SAAT SAVE --- */
+.save-lock{display:none;position:fixed;inset:0;z-index:200;background:rgba(15,23,42,0.58);backdrop-filter:blur(2px);align-items:center;justify-content:center;pointer-events:all;touch-action:none;font-family:system-ui,sans-serif}
+.save-lock-card{background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:14px;padding:18px 22px;display:flex;align-items:center;gap:12px;box-shadow:0 12px 32px rgba(0,0,0,0.45);font-size:13.5px;font-weight:600}
+.spinner{width:20px;height:20px;border:3px solid rgba(255,255,255,0.22);border-top-color:#f59e0b;border-radius:999px;animation:spin .75s linear infinite;flex:0 0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="app-shell"><div id="screenWrapper"></div></div>
+
+<div class="detail-card" id="stdDock">
+  <div class="det-name" id="viewName">-</div>
+  <div class="det-label">Fungsi Detail</div>
+  <div class="det-func" id="viewFunc">-</div>
+  <div class="btn-group-3">
+    <button class="btn btn-edit" id="btnEditDock" type="button" onclick="bukaEdit()">Edit</button>
+    <button class="btn btn-hist" type="button" onclick="bukaHistory()">History</button>
+    <button class="btn btn-back" type="button" onclick="kembaliKeParamScreen()">Back</button>
+  </div>
+</div>
+
+<div class="fab-row" id="arbFab" style="display:none;">
+  <button class="fab fab-back" type="button" title="Back" onclick="kembaliKeParamScreen()">
+    <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+  </button>
+  <button class="fab fab-hist" type="button" title="History" onclick="bukaHistory()">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+  </button>
+  <button class="fab fab-edit" type="button" title="Edit" onclick="bukaEdit()">
+    <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+  </button>
+</div>
+
+<div class="modal-bg" id="modalEdit" onclick="if(event.target===this && !isSaving)tutupModal('modalEdit')">
+  <div class="modal-box">
+    <h3>Edit Parameter Mesin</h3>
+    <div class="form-group"><label>PARAMETER / RECIPE (KOLOM B - TERKUNCI)</label><input type="text" id="editName" readonly style="background:#f1f5f9;"></div>
+    <div class="form-group"><label id="labelEditVal">NILAI BARU (KOLOM C - ISI_PARAMETER)</label><input type="text" id="editVal" oninput="clearEditWarning()"></div>
+    <div class="form-group" id="groupEditState" style="display:none;"><label>STATE BARU (KOLOM I - HUSKY)</label><input type="text" id="editState" oninput="clearEditWarning()"></div>
+    <div class="edit-warn" id="editWarning"></div>
+    <div class="btn-group">
+      <button class="btn btn-hist" type="button" id="btnBatalEdit" onclick="tutupModal('modalEdit')">Batal</button>
+      <button class="btn btn-edit" type="button" id="btnSimpan" onclick="simpanEdit()">Simpan Update</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalHist" onclick="if(event.target===this)tutupModal('modalHist')">
+  <div class="modal-box">
+    <h3>Riwayat Perubahan</h3>
+    <div id="histContent" style="margin-bottom:12px;">Memuat riwayat...</div>
+    <button class="btn btn-hist" type="button" style="width:100%;" onclick="tutupModal('modalHist')">Tutup</button>
+  </div>
+</div>
+
+<div class="save-lock" id="saveLock" aria-hidden="true">
+  <div class="save-lock-card">
+    <div class="spinner"></div>
+    <span>Saving parameter...</span>
+  </div>
+</div>
+
+<script>
+let isWittmann = false;
+let isArburg = false;
+let isAssy2 = false;
+let is8000 = false;
+let isCoating = false;
+let isHusky = false;
+let targetMesin = "";
+let dataSheet = [];
+let filteredData = [];
+let selectedRowIndex = null;
+let saveTimer = null;
+let histTimer = null;
+let isSaving = false;
+
+const escHtml = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const normMesin = s => String(s || "").trim().toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_+|_+$/g,"");
+const isOnValue = v => ["on","1","true","aktif","yes"].includes(String(v ?? "").trim().toLowerCase());
+const isOffValue = v => ["off","0","false","nonaktif","no"].includes(String(v ?? "").trim().toLowerCase());
+
+function getRowKind(item) {
+  if (!item) return "normal";
+  const cVal = String(item.Isi_Parameter ?? "").trim().toLowerCase();
+  const bVal = String(item.Nama_Recipe ?? "").trim().toLowerCase();
+  const explicit = String(item.Tipe ?? item.Row_Type ?? "").trim().toLowerCase();
+  if (explicit === "header" || cVal === "header" || bVal === "header") return "header";
+  if (explicit === "sub-header" || explicit === "subheader" || cVal === "sub-header" || cVal === "sub_header" || cVal === "subheader" || bVal === "sub-header") return "subheader";
+  return "normal";
+}
+
+function getSatuan(item) {
+  if (!item) return "";
+  return String(item.Satuan ?? item.Kolom_H ?? item.Kolom_E ?? item.Unit ?? item.satuan ?? item.unit ?? "").trim();
+}
+
+function getState(item) {
+  if (!item) return "";
+  return String(item.State ?? item.Kolom_I ?? item.state ?? "").trim();
+}
+
+function isEditableRow(item) {
+  if (!item) return false;
+  if (isCoating || isArburg) return getRowKind(item) === "normal";
+  return true;
+}
+
+function setSaveLock(active) {
+  isSaving = Boolean(active);
+  const lock = document.getElementById("saveLock");
+  if (lock) {
+    lock.style.display = isSaving ? "flex" : "none";
+    lock.setAttribute("aria-hidden", isSaving ? "false" : "true");
+  }
+  const inp = document.getElementById("editVal");
+  const inpState = document.getElementById("editState");
+  if (inpState) inpState.disabled = isSaving;
+  const btnSimpan = document.getElementById("btnSimpan");
+  const btnBatal = document.getElementById("btnBatalEdit");
+  if (inp) inp.disabled = isSaving;
+  if (btnBatal) btnBatal.disabled = isSaving;
+  if (btnSimpan) {
+    btnSimpan.disabled = isSaving;
+    btnSimpan.innerText = isSaving ? "Menyimpan..." : "Simpan Update";
+  }
+}
+
+function showEditWarning(msg) {
+  const el = document.getElementById("editWarning");
+  if (!el) return;
+  el.textContent = msg;
+  el.style.display = "block";
+}
+
+function clearEditWarning() {
+  const el = document.getElementById("editWarning");
+  if (!el) return;
+  el.textContent = "";
+  el.style.display = "none";
+}
+
+function renderData(rawJson) {
+  try {
+    const obj = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson;
+    if (!obj || !Array.isArray(obj.rows)) return;
+
+    targetMesin = String(obj.mesin || "MESIN").trim();
+    const mNorm = normMesin(targetMesin);
+    isWittmann = Boolean(obj.isWittmann) || mNorm.includes("WITTMAN");
+    isArburg = !isWittmann && (mNorm.includes("ARBURG") || mNorm.includes("MOLDING"));
+    isCoating = !isWittmann && !isArburg && mNorm.includes("COATING");
+    isHusky = !isWittmann && !isArburg && !isCoating && mNorm.includes("HUSKY");
+    isAssy2 = !isWittmann && !isArburg && !isCoating && !isHusky && (mNorm.includes("ASSEMBLY_2") || mNorm.endsWith("ASSY_2"));
+    is8000 = !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && mNorm.includes("8000");
+
+    dataSheet = obj.rows;
+    const inp = document.getElementById("searchInput");
+    const q = (inp ? inp.value : "").trim().toLowerCase();
+    filteredData = q
+      ? dataSheet.filter(x =>
+          String(x.Nama_Recipe ?? "").toLowerCase().includes(q) ||
+          String(x.Isi_Parameter ?? "").toLowerCase().includes(q) ||
+          String(x.Fungsi_Detail ?? "").toLowerCase().includes(q) ||
+          getSatuan(x).toLowerCase().includes(q)
+        )
+      : [...dataSheet];
+
+    if (selectedRowIndex == null || !dataSheet.some(x => x.rowIndex === selectedRowIndex)) {
+      selectedRowIndex = dataSheet.length > 0 ? dataSheet[0].rowIndex : null;
+    }
+
+    document.body.className = isArburg
+      ? "mode-arburg"
+      : (isCoating ? "mode-coating" : (isHusky ? "mode-husky" : (isAssy2 ? "mode-assy2" : (is8000 ? "mode-8000" : ""))));
+    document.getElementById("stdDock").style.display = "block";
+    document.getElementById("arbFab").style.display = "none";
+
+    initFrame();
+  } catch (e) {
+    document.getElementById("screenWrapper").innerHTML = "<div style='padding:15px;background:#fff;color:red;'>Error JSON: " + escHtml(e.message) + "</div>";
+  }
+}
+
+function initFrame() {
+  const wrap = document.getElementById("screenWrapper");
+  const prevQ = (document.getElementById("searchInput")?.value) || "";
+  if (isWittmann) {
+    wrap.innerHTML = '<div class="npp-frame"><div class="npp-header"><div class="npp-tab">' + escHtml(targetMesin) + '</div><span class="badge-count">' + dataSheet.length + ' Data</span></div><div class="npp-search"><input type="text" id="searchInput" placeholder="Cari parameter / baris..." oninput="filterData()"></div><div class="npp-body" id="listContainer"></div></div>';
+  } else if (isArburg) {
+    wrap.innerHTML = '<div class="arb-box"><div class="arb-header"><span>' + escHtml(targetMesin) + '</span><span style="color:#fde047;">' + dataSheet.length + ' Param</span></div><div class="arb-search"><input type="text" id="searchInput" placeholder="Cari parameter..." oninput="filterData()"></div><div class="arb-list" id="listContainer"></div></div>';
+  } else if (isCoating) {
+    wrap.innerHTML = '<div class="coat-frame"><div class="coat-header"><span class="coat-title">' + escHtml(targetMesin) + '</span><span class="badge-count">' + dataSheet.length + ' Item</span></div><div class="coat-search"><input type="text" id="searchInput" placeholder="Cari parameter, value, atau satuan..." oninput="filterData()"></div><div class="coat-list" id="listContainer"></div></div>';
+  } else if (isHusky) {
+    wrap.innerHTML = '<div class="husky-frame"><div class="husky-header"><span class="husky-title">' + escHtml(targetMesin) + '</span><span class="badge-count">' + dataSheet.length + ' Param</span></div><div class="husky-search"><input type="text" id="searchInput" placeholder="Cari parameter, value, state, atau detail..." oninput="filterData()"></div><div class="husky-list" id="listContainer"></div></div>';
+  } else {
+    wrap.innerHTML = '<div class="hmi-frame"><div class="machine-header"><span class="machine-title">' + escHtml(targetMesin) + '</span><span class="badge-count">' + dataSheet.length + ' Param</span></div><div class="search-bar"><input type="text" id="searchInput" placeholder="Cari parameter..." oninput="filterData()"></div><div class="table-header"><div>PARAMETER</div><div>VALUE</div></div><div class="param-container" id="listContainer"></div></div>';
+  }
+  const inp = document.getElementById("searchInput");
+  if (inp && prevQ) inp.value = prevQ;
+  renderList();
+}
+
+function filterData() {
+  const inp = document.getElementById("searchInput");
+  const q = (inp ? inp.value : "").trim().toLowerCase();
+  filteredData = q
+    ? dataSheet.filter(x =>
+        String(x.Nama_Recipe ?? "").toLowerCase().includes(q) ||
+        String(x.Isi_Parameter ?? "").toLowerCase().includes(q) ||
+        String(x.Fungsi_Detail ?? "").toLowerCase().includes(q) ||
+        getSatuan(x).toLowerCase().includes(q)
+      )
+    : [...dataSheet];
+  renderList();
+}
+
+function highlightCode(text) {
+  return escHtml(text)
+    .replace(/ (IF|ELSE|ENDIF|JMP|CALL|SUBR|RET|WAIT|AND) /g, '<span class="kw-blue">$1</span>')
+    .replace(/( [XYZC]:|\*[XYZC]:|R3D|VMAX|TIME|PERMIT IMM:|FG_VAC)/g, '<span class="kw-purple">$1</span>');
+}
+
+function renderList() {
+  if (isArburg) {
+    const c = document.getElementById("listContainer");
+    if (!c) return;
+    c.innerHTML = "";
+    if (!filteredData.length) {
+      c.innerHTML = "<div style='padding:15px;text-align:left;background:#1e293b;color:#f8fafc;'>Data tidak ditemukan.</div>";
+      updateDetail();
+      return;
+    }
+    filteredData.forEach(item => {
+      const isSel = item.rowIndex === selectedRowIndex;
+      const kind = getRowKind(item);
+      const row = document.createElement("div");
+      if (kind === "header") {
+        row.className = "arb-item is-header" + (isSel ? " selected" : "");
+        row.innerHTML = '<span class="lbl">' + escHtml(item.Nama_Recipe) + '</span><span class="badge-hdr">Header</span>';
+      } else if (kind === "subheader") {
+        row.className = "arb-item is-subheader" + (isSel ? " selected" : "");
+        row.innerHTML = '<span class="lbl">' + escHtml(item.Nama_Recipe) + '</span><span class="badge-sub">Sub-Header</span>';
+      } else {
+        const unitTxt = getSatuan(item);
+        row.className = "arb-item" + (isSel ? " selected" : "");
+        row.innerHTML =
+          '<span class="lbl">' + escHtml(item.Nama_Recipe) + '</span>' +
+          '<span class="val-wrap">' +
+            '<span class="val">' + escHtml(item.Isi_Parameter || "-") + '</span>' +
+            (unitTxt ? '<span class="unit">' + escHtml(unitTxt) + '</span>' : '') +
+          '</span>';
+      }
+      row.onclick = () => selectRow(item);
+      c.appendChild(row);
+    });
+    updateDetail();
+    return;
+  }
+
+  const c = document.getElementById("listContainer");
+  if (!c) return;
+  c.innerHTML = "";
+  if (!filteredData.length) {
+    c.innerHTML = "<div style='padding:15px;text-align:left;background:#fff;'>Data tidak ditemukan.</div>";
+    updateDetail();
+    return;
+  }
+
+  filteredData.forEach(item => {
+    const isSel = item.rowIndex === selectedRowIndex;
+    const row = document.createElement("div");
+    const recipeTxt = String(item.Nama_Recipe ?? "");
+
+    if (isHusky) {
+      const valTxt = String(item.Isi_Parameter ?? "").trim();
+      const unitTxt = getSatuan(item);
+      const stateTxt = getState(item);
+      const detailTxt = String(item.Fungsi_Detail ?? "").trim();
+      const valCls = isOnValue(valTxt) ? "husky-val is-on" : (isOffValue(valTxt) ? "husky-val is-off" : "husky-val");
+      const valUnitTxt = (valTxt || "-") + (unitTxt ? " " + unitTxt : "");
+
+      row.className = "husky-card" + (isSel ? " selected" : "");
+      row.innerHTML =
+        '<div class="husky-top">' +
+          '<div class="husky-param">' + escHtml(recipeTxt) + '</div>' +
+          '<div class="husky-badges">' +
+            '<span class="' + valCls + '">' + escHtml(valUnitTxt) + '</span>' +
+            (stateTxt ? '<span class="husky-state">State: ' + escHtml(stateTxt) + '</span>' : '') +
+          '</div>' +
+        '</div>' +
+        (detailTxt ? '<div class="husky-detail">' + escHtml(detailTxt) + '</div>' : '');
+      row.onclick = () => selectRow(item);
+      c.appendChild(row);
+      return;
+    }
+
+    if (isCoating) {
+      const kind = getRowKind(item);
+      const valTxt = String(item.Isi_Parameter ?? "").trim();
+      const unitTxt = getSatuan(item);
+      const funcTxt = String(item.Fungsi_Detail ?? "").trim();
+
+      if (kind === "header" || kind === "subheader") {
+        row.className = "coat-card " + (kind === "header" ? "is-header" : "is-subheader") + (isSel ? " selected" : "");
+        row.innerHTML =
+          '<div class="coat-top">' +
+            '<div class="coat-param">' + escHtml(recipeTxt) + '</div>' +
+            '<span class="coat-tag">' + (kind === "header" ? "Header" : "Sub-Header") + '</span>' +
+          '</div>';
+      } else {
+        const valCls = isOnValue(valTxt) ? "coat-val is-on" : (isOffValue(valTxt) ? "coat-val is-off" : "coat-val");
+        const valUnitTxt = (valTxt || "-") + (unitTxt ? " " + unitTxt : "");
+        row.className = "coat-card" + (isSel ? " selected" : "");
+        row.innerHTML =
+          '<div class="coat-top">' +
+            '<div class="coat-param">' +
+              escHtml(recipeTxt) +
+              ' <span style="color:#64748b;font-weight:600;">:</span> ' +
+              '<span class="' + valCls + '">' + escHtml(valUnitTxt) + '</span>' +
+            '</div>' +
+          '</div>' +
+          (funcTxt ? '<div class="coat-subline"><span>' + escHtml(funcTxt) + '</span></div>' : '');
+      }
+      row.onclick = () => selectRow(item);
+      c.appendChild(row);
+      return;
+    }
+
+    if (isWittmann) {
+      const m = recipeTxt.match(/^(\d{3,4})(?:\s+(.*))?$/);
+      const lineNum = m ? m[1] : (recipeTxt || "•");
+      const rawCode = (m && m[2]) ? m[2].trim() : "";
+      let valTxt = (item.Isi_Parameter !== undefined && String(item.Isi_Parameter).trim() !== "")
+        ? String(item.Isi_Parameter).trim()
+        : "";
+
+      let codeTxt = rawCode;
+      if (!codeTxt && valTxt) {
+        const eqMatch = valTxt.match(/^([^=]+?=)\s*(.+)$/);
+        if (eqMatch) {
+          codeTxt = eqMatch[1].trim();
+          valTxt = eqMatch[2].trim();
+        } else {
+          const colonMatch = valTxt.match(/^([A-Z0-9_\- ]+:)\s*(.+)$/i);
+          if (colonMatch && colonMatch[1].length <= 28) {
+            codeTxt = colonMatch[1].trim();
+            valTxt = colonMatch[2].trim();
+          } else {
+            codeTxt = valTxt;
+            valTxt = "";
+          }
+        }
+      }
+
+      if (codeTxt && valTxt) {
+        const normCode = codeTxt.replace(/\s*=\s*$/, "").trim().toLowerCase();
+        const valEqMatch = valTxt.match(/^([^=]+?=)\s*(.+)$/);
+        if (valEqMatch && valEqMatch[1].replace(/\s*=\s*$/, "").trim().toLowerCase() === normCode) {
+          valTxt = valEqMatch[2].trim();
+        } else if (valTxt.toLowerCase().startsWith(normCode + " ")) {
+          valTxt = valTxt.slice(normCode.length).trim();
+        }
+      }
+
+      row.className = "npp-row" + (isSel ? " selected" : "");
+      row.innerHTML =
+        '<div class="npp-gutter">' + escHtml(lineNum) + '</div>' +
+        '<div class="npp-code">' +
+          (codeTxt ? '<span>' + highlightCode(codeTxt) + '</span>' : '') +
+          (valTxt ? '<span class="kw-val">' + escHtml(valTxt) + '</span>' : '') +
+        '</div>';
+    } else {
+      const onCls = ((isAssy2 || is8000) && isOnValue(item.Isi_Parameter)) ? " is-on" : "";
+      row.className = "param-row" + onCls + (isSel ? " selected" : "");
+      row.innerHTML = '<div class="cell-name">' + escHtml(recipeTxt) + '</div><div class="cell-val">' + escHtml(item.Isi_Parameter ?? "") + '</div>';
+    }
+    row.onclick = () => selectRow(item);
+    c.appendChild(row);
+  });
+  updateDetail();
+}
+
+function selectRow(item) {
+  if (isSaving) return;
+  selectedRowIndex = item.rowIndex;
+  renderList();
+  kirimKeKodular({ event: "SELECT", item: item });
+}
+
+const getSelected = () => dataSheet.find(x => x.rowIndex === selectedRowIndex) || filteredData[0] || null;
+
+function updateDetail() {
+  const curr = getSelected();
+  const kind = getRowKind(curr);
+  const unitTxt = getSatuan(curr);
+  const canEdit = isEditableRow(curr);
+
+  const btnEdit = document.getElementById("btnEditDock");
+  if (btnEdit) {
+    btnEdit.disabled = !curr || !canEdit;
+    btnEdit.title = canEdit ? "Edit nilai Kolom C" : "Header / Sub-Header tidak bisa diedit";
+  }
+
+  let titleTxt = "-";
+  if (curr) {
+    if ((isCoating || isArburg) && (kind === "header" || kind === "subheader")) {
+      titleTxt = String(curr.Nama_Recipe ?? "") + " [" + (kind === "header" ? "Header" : "Sub-Header") + " - Read Only]";
+    } else {
+      const recipeStr = String(curr.Nama_Recipe ?? "").trim();
+      const isiStr = String(curr.Isi_Parameter ?? "").trim();
+      if (isWittmann && /^\d{3,4}$/.test(recipeStr)) {
+        const valPart = isiStr ? " : " + isiStr : "";
+        const unitPart = unitTxt ? " " + unitTxt : "";
+        titleTxt = recipeStr + valPart + unitPart;
+      } else {
+        const valPart = isiStr ? " = " + isiStr : "";
+        const unitPart = unitTxt ? " " + unitTxt : "";
+        titleTxt = recipeStr + valPart + unitPart;
+      }
+    }
+  }
+
+  const rawFunc = String(curr?.Fungsi_Detail ?? "").trim();
+  const funcTxt = rawFunc || ((isCoating || isArburg) && kind !== "normal"
+    ? "Pembatas station (" + (kind === "header" ? "Header" : "Sub-Header") + "), tidak dapat diedit."
+    : "Belum ada keterangan fungsi.");
+
+  if (isArburg) {
+    const n = document.getElementById("arbViewName");
+    const f = document.getElementById("arbViewFunc");
+    if (n) n.innerText = titleTxt;
+    if (f) f.innerText = funcTxt;
+  } else {
+    document.getElementById("viewName").innerText = titleTxt;
+    document.getElementById("viewFunc").innerText = funcTxt;
+  }
+}
+
+function kembaliKeParamScreen() {
+  if (isSaving) return;
+  kirimKeKodular({
+    event: "BACK_TO_PARAM_SCREEN",
+    targetScreen: "Parameter_Screen",
+    mesin: targetMesin
+  });
+}
+
+function bukaEdit() {
+  if (isSaving) return;
+  const curr = getSelected();
+  if (!curr) return;
+  if (!isEditableRow(curr)) {
+    alert("Header dan Sub-Header adalah pembatas station dan tidak bisa diedit.");
+    return;
+  }
+  setSaveLock(false);
+  clearEditWarning();
+  document.getElementById("editName").value = curr.Nama_Recipe ?? "";
+  document.getElementById("editVal").value = curr.Isi_Parameter ?? "";
+  const grpState = document.getElementById("groupEditState");
+  const inpState = document.getElementById("editState");
+  if (grpState && inpState) {
+    grpState.style.display = isHusky ? "block" : "none";
+    inpState.value = getState(curr);
+  }
+  document.getElementById("modalEdit").style.display = "flex";
+}
+
+const tutupModal = id => {
+  if (id === "modalEdit" && isSaving) return;
+  const el = document.getElementById(id);
+  if (el) el.style.display = "none";
+  if (id === "modalEdit") clearEditWarning();
+  if (id === "modalHist") {
+    clearTimeout(histTimer);
+    histTimer = null;
+  }
+};
+
+function forceCloseEdit() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  setSaveLock(false);
+  tutupModal("modalEdit");
+}
+
+function simpanEdit() {
+  if (isSaving) return;
+  const curr = getSelected();
+  if (!curr || !isEditableRow(curr)) return;
+
+  const nilaiBaru = document.getElementById("editVal").value.trim();
+  const nilaiLama = String(curr.Isi_Parameter ?? "").trim();
+  const stateBaru = isHusky ? (document.getElementById("editState")?.value ?? "").trim() : "";
+  const stateLama = isHusky ? getState(curr) : "";
+
+  if (!nilaiBaru) {
+    showEditWarning("Nilai baru tidak boleh kosong.");
+    return;
+  }
+  if (nilaiBaru.toLowerCase() === nilaiLama.toLowerCase() && (!isHusky || stateBaru.toLowerCase() === stateLama.toLowerCase())) {
+    showEditWarning("Nilai baru dan state sama dengan nilai saat ini. Ubah dulu sebelum menyimpan.");
+    return;
+  }
+
+  clearEditWarning();
+  setSaveLock(true);
+
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    forceCloseEdit();
+    alert("Timeout simpan, cek koneksi atau server.");
+  }, 10000);
+
+  kirimKeKodular({
+    event: "SAVE_EDIT",
+    payload: {
+      action: "update",
+      rowIndex: curr.rowIndex,
+      mesin: curr.Mesin || targetMesin,
+      param: curr.Nama_Recipe,
+      newVal: nilaiBaru,
+      state: isHusky ? stateBaru : undefined,
+      fungsi: "",
+      user: ""
+    }
+  });
+}
+
+function onSaveSuccess(rowIndex, newVal, fungsi, newState) {
+  forceCloseEdit();
+  const item = dataSheet.find(x => Number(x.rowIndex) === Number(rowIndex));
+  if (item) {
+    item.Isi_Parameter = String(newVal ?? "");
+    if (newState !== undefined && newState !== null) {
+      item.State = String(newState);
+      item.Kolom_I = String(newState);
+    }
+    if (fungsi !== undefined && fungsi !== null && String(fungsi).trim() !== "") {
+      item.Fungsi_Detail = String(fungsi);
+    }
+    selectedRowIndex = item.rowIndex;
+  }
+  renderList();
+}
+
+function onSaveError(msg) {
+  forceCloseEdit();
+  alert("Gagal menyimpan: " + (msg || "Cek koneksi internet"));
+}
+
+function bukaHistory() {
+  if (isSaving) return;
+  const curr = getSelected();
+  if (!curr) return;
+  const box = document.getElementById("histContent");
+  box.innerHTML = "Memuat riwayat...";
+  document.getElementById("modalHist").style.display = "flex";
+
+  clearTimeout(histTimer);
+  histTimer = setTimeout(() => {
+    const el = document.getElementById("histContent");
+    if (el && el.innerHTML.includes("Memuat riwayat")) {
+      el.innerHTML = "<p style='color:#dc2626;'>Timeout memuat riwayat. Cek respon server atau blok GotText.</p>";
+    }
+  }, 10000);
+
+  kirimKeKodular({
+    event: "GET_HISTORY",
+    payload: {
+      action: "history",
+      mesin: curr.Mesin || targetMesin,
+      param: curr.Nama_Recipe
+    }
+  });
+}
+
+function renderHistory(rawJson) {
+  clearTimeout(histTimer);
+  histTimer = null;
+  const box = document.getElementById("histContent");
+  if (!box) return;
+
+  try {
+    let obj = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson;
+    if (typeof obj === "string") obj = JSON.parse(obj);
+
+    if (obj && !Array.isArray(obj) && obj.ok === false) {
+      box.innerHTML = "<p style='color:#dc2626;'>Gagal memuat riwayat: " + escHtml(obj.error || "Respon server tidak OK") + "</p>";
+      return;
+    }
+
+    const logs = Array.isArray(obj)
+      ? obj
+      : (obj && (Array.isArray(obj.logs) ? obj.logs : (Array.isArray(obj.history) ? obj.history : (Array.isArray(obj.data) ? obj.data : []))));
+
+    if (!logs.length) {
+      box.innerHTML = "<p style='font-size:13px;color:#64748b;'>Belum ada riwayat perubahan untuk parameter ini.</p>";
+      return;
+    }
+
+    box.innerHTML = logs.map(l => {
+      const waktu = l.waktu ?? l.timestamp ?? "-";
+      const user = l.user ?? "Teknisi";
+      const lama = l.lama ?? l.oldVal ?? "-";
+      const baru = l.baru ?? l.newVal ?? "-";
+      const rawFungsi = String(l.fungsi ?? "").trim();
+      const showFungsi = rawFungsi && rawFungsi.toLowerCase() !== "belum ada keterangan fungsi.";
+      const fungsiHtml = showFungsi ? '<div class="hist-note">' + escHtml(rawFungsi) + '</div>' : '';
+      return '<div class="hist-item"><b>' + escHtml(waktu) + '</b> — <span style="color:#1e88e5;font-weight:bold;">' + escHtml(user) + '</span><br>Nilai: <b>' + escHtml(lama) + '</b> &rarr; <b style="color:#16a34a;">' + escHtml(baru) + '</b>' + fungsiHtml + '</div>';
+    }).join("");
+  } catch (e) {
+    box.innerHTML = "<p style='color:#dc2626;'>Gagal memuat riwayat: " + escHtml(e.message) + "</p>";
+  }
+}
+
+window.renderHistory = renderHistory;
+window.renderData = renderData;
+window.forceCloseEdit = forceCloseEdit;
+window.onSaveSuccess = onSaveSuccess;
+window.onSaveError = onSaveError;
+window.kembaliKeParamScreen = kembaliKeParamScreen;
+window.clearEditWarning = clearEditWarning;
+
+function kirimKeKodular(obj) {
+  if (window.AppInventor && window.AppInventor.setWebViewString) {
+    window.AppInventor.setWebViewString(JSON.stringify(obj));
+  }
+}
+</script>
+</body>
+</html>
