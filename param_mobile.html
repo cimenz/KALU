@@ -18,6 +18,11 @@ body.mode-arburg .app-shell{padding:8px 8px 158px}
 .machine-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .badge-count{flex:0 0 auto;font-size:11px;background:#0f172a;color:#e2e8f0;border:1px solid #475569;padding:4px 9px;border-radius:999px;font-weight:700;white-space:nowrap}
 .search-bar{background:#f1f5f9;padding:8px;border-bottom:1px solid #cbd5e1}
+.variant-bar{display:flex;align-items:center;gap:6px;padding:6px 8px;background:#f8fafc;border-bottom:1px solid #cbd5e1}
+.variant-label{font-size:11px;font-weight:800;color:#475569;letter-spacing:.3px;margin-right:2px}
+.var-pill{border:1px solid #94a3b8;background:#ffffff;color:#0f172a;border-radius:999px;padding:4px 12px;font-size:11.5px;font-weight:800;cursor:pointer;transition:all .12s ease}
+.var-pill.active{background:#1d4ed8;color:#ffffff;border-color:#1e3a8a}
+.var-diff{display:inline-flex;align-items:center;font-size:10px;font-weight:800;color:#92400e;background:#fef3c7;border:1px solid #f59e0b;padding:1px 6px;border-radius:999px;margin-left:6px;white-space:nowrap}
 .search-bar input{width:100%;min-height:42px;padding:8px 12px;border:1px solid #94a3b8;border-radius:8px;font-size:14px;background:#ffffff;color:#0f172a;text-align:left}
 .table-header{display:grid;grid-template-columns:minmax(0,1fr) 104px 68px;background:#e2e8f0;border-bottom:2px solid #94a3b8;font-weight:800;font-size:11.5px;color:#1e293b;letter-spacing:.3px}
 .table-header div{padding:8px 10px;text-align:left}
@@ -302,6 +307,7 @@ let isAssy2 = false;
 let is8000 = false;
 let isCoating = false;
 let isHusky = false;
+let isDigiforce = false;
 let targetMesin = "";
 let dataSheet = [];
 let filteredData = [];
@@ -346,6 +352,52 @@ function getState(item) {
 function isEditableRow(item) {
   if (!item) return false;
   return getRowKind(item) === "normal";
+}
+
+let activeVariant = "PP"; // "PP" (Kolom C) | "ABS" (Kolom J)
+
+function isDigiforceMode() {
+  return Boolean(isDigiforce) && !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && !is8000;
+}
+
+function getValByVariant(item, variant) {
+  if (!item) return "";
+  const v = (variant || activeVariant) === "ABS" ? "ABS" : "PP";
+  if (v === "ABS") {
+    return String(
+      item.Isi_Parameter_ABS ??
+      item.Kolom_J ??
+      item.val_abs ??
+      item.Isi_Parameter ??
+      ""
+    ).trim();
+  }
+  return String(
+    item.Isi_Parameter_PP ??
+    item.Isi_Parameter ??
+    item.Kolom_C ??
+    ""
+  ).trim();
+}
+
+function hasAbsValue(item) {
+  if (!item) return false;
+  return [item.Isi_Parameter_ABS, item.Kolom_J, item.val_abs].some(
+    v => v !== undefined && v !== null && String(v).trim() !== ""
+  );
+}
+
+function isVariantDiff(item) {
+  if (!item || getRowKind(item) !== "normal" || !hasAbsValue(item)) return false;
+  const pp = String(item.Isi_Parameter_PP ?? item.Isi_Parameter ?? item.Kolom_C ?? "").trim();
+  const abs = String(item.Isi_Parameter_ABS ?? item.Kolom_J ?? item.val_abs ?? "").trim();
+  return Boolean(pp && abs && pp !== abs);
+}
+
+function setVariant(v) {
+  if (isSaving) return;
+  activeVariant = (v === "ABS") ? "ABS" : "PP";
+  initFrame();
 }
 
 function setSaveLock(active) {
@@ -395,6 +447,12 @@ function renderData(rawJson) {
     isHusky = !isWittmann && !isArburg && !isCoating && mNorm.includes("HUSKY");
     isAssy2 = !isWittmann && !isArburg && !isCoating && !isHusky && (mNorm.includes("ASSEMBLY_2") || mNorm.endsWith("ASSY_2"));
     is8000 = !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && mNorm.includes("8000");
+    isDigiforce = !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && !is8000 && (
+      Boolean(obj.isDigiforce) ||
+      mNorm.includes("DIGIFORCE") ||
+      mNorm.includes("KALU_ASSEMBLY_1") ||
+      mNorm.endsWith("ASSY_1")
+    );
 
     dataSheet = obj.rows;
     const inp = document.getElementById("searchInput");
@@ -436,7 +494,13 @@ function initFrame() {
   } else if (isHusky) {
     wrap.innerHTML = '<div class="husky-frame"><div class="husky-header"><span class="husky-title">' + escHtml(targetMesin) + '</span><span class="badge-count">' + dataSheet.length + ' Param</span></div><div class="husky-search"><input type="text" id="searchInput" placeholder="Cari parameter, value, state, atau detail..." oninput="filterData()"></div><div class="husky-list" id="listContainer"></div></div>';
   } else {
-    wrap.innerHTML = '<div class="hmi-frame"><div class="machine-header"><span class="machine-title">' + escHtml(targetMesin) + '</span><span class="badge-count">' + dataSheet.length + ' Param</span></div><div class="search-bar"><input type="text" id="searchInput" placeholder="Cari parameter..." oninput="filterData()"></div><div class="table-header"><div>PARAMETER</div><div>VALUE</div><div>UNIT</div></div><div class="param-container" id="listContainer"></div></div>';
+    const varBar = isDigiforceMode()
+      ? '<div class="variant-bar"><span class="variant-label">MATERIAL:</span>' +
+        '<button type="button" class="var-pill ' + (activeVariant === "PP" ? "active" : "") + '" onclick="setVariant(\'PP\')">PP (C)</button>' +
+        '<button type="button" class="var-pill ' + (activeVariant === "ABS" ? "active" : "") + '" onclick="setVariant(\'ABS\')">ABS (J)</button>' +
+        '</div>'
+      : '';
+    wrap.innerHTML = '<div class="hmi-frame"><div class="machine-header"><span class="machine-title">' + escHtml(targetMesin) + '</span><span class="badge-count">' + dataSheet.length + ' Param</span></div><div class="search-bar"><input type="text" id="searchInput" placeholder="Cari parameter..." oninput="filterData()"></div>' + varBar + '<div class="table-header"><div>PARAMETER</div><div>VALUE</div><div>UNIT</div></div><div class="param-container" id="listContainer"></div></div>';
   }
   const inp = document.getElementById("searchInput");
   if (inp && prevQ) inp.value = prevQ;
@@ -615,7 +679,8 @@ function renderList() {
         '</div>';
     } else {
       const kind = getRowKind(item);
-      const valTxt = String(item.Isi_Parameter ?? "").trim();
+      const isDigi = isDigiforceMode();
+      const valTxt = isDigi ? getValByVariant(item) : String(item.Isi_Parameter ?? "").trim();
       const unitTxt = getSatuan(item);
 
       if (kind === "header") {
@@ -626,9 +691,10 @@ function renderList() {
         row.innerHTML = '<div class="cell-name">' + escHtml(recipeTxt) + '</div><div class="cell-val">Sub-Header</div>';
       } else {
         const onCls = ((isAssy2 || is8000) && isOnValue(valTxt)) ? " is-on" : "";
+        const diffBadge = (isDigi && isVariantDiff(item)) ? '<span class="var-diff">beda</span>' : '';
         row.className = "param-row" + onCls + (isSel ? " selected" : "");
         row.innerHTML =
-          '<div class="cell-name">' + escHtml(recipeTxt) + '</div>' +
+          '<div class="cell-name">' + escHtml(recipeTxt) + diffBadge + '</div>' +
           '<div class="cell-val">' + escHtml(valTxt || "-") + '</div>' +
           '<div class="cell-unit">' + escHtml(unitTxt || "-") + '</div>';
       }
@@ -666,7 +732,8 @@ function updateDetail() {
       titleTxt = String(curr.Nama_Recipe ?? "") + " [" + (kind === "header" ? "Header" : "Sub-Header") + " - Read Only]";
     } else {
       const recipeStr = String(curr.Nama_Recipe ?? "").trim();
-      const isiStr = String(curr.Isi_Parameter ?? "").trim();
+      const isiStr = isDigiforceMode() ? getValByVariant(curr) : String(curr.Isi_Parameter ?? "").trim();
+      const varTag = isDigiforceMode() ? " [" + activeVariant + "]" : "";
       if (isWittmann && /^\d{3,4}$/.test(recipeStr)) {
         const valPart = isiStr ? " : " + isiStr : "";
         const unitPart = unitTxt ? " " + unitTxt : "";
@@ -674,7 +741,7 @@ function updateDetail() {
       } else {
         const valPart = isiStr ? " = " + isiStr : "";
         const unitPart = unitTxt ? " " + unitTxt : "";
-        titleTxt = recipeStr + valPart + unitPart;
+        titleTxt = recipeStr + varTag + valPart + unitPart;
       }
     }
   }
@@ -716,7 +783,14 @@ function bukaEdit() {
   setSaveLock(false);
   clearEditWarning();
   document.getElementById("editName").value = curr.Nama_Recipe ?? "";
-  document.getElementById("editVal").value = curr.Isi_Parameter ?? "";
+  const isDigiEdit = isDigiforceMode();
+  const lblVal = document.getElementById("labelEditVal");
+  if (lblVal) {
+    lblVal.textContent = isDigiEdit
+      ? (activeVariant === "ABS" ? "NILAI BARU (KOLOM J - ABS)" : "NILAI BARU (KOLOM C - PP)")
+      : "NILAI BARU (KOLOM C - ISI_PARAMETER)";
+  }
+  document.getElementById("editVal").value = isDigiEdit ? getValByVariant(curr) : (curr.Isi_Parameter ?? "");
   document.getElementById("editUnit").value = getSatuan(curr) || "-";
   const grpState = document.getElementById("groupEditState");
   const inpState = document.getElementById("editState");
@@ -750,8 +824,9 @@ function simpanEdit() {
   const curr = getSelected();
   if (!curr || !isEditableRow(curr)) return;
 
+  const isDigiSave = isDigiforceMode();
   const nilaiBaru = document.getElementById("editVal").value.trim();
-  const nilaiLama = String(curr.Isi_Parameter ?? "").trim();
+  const nilaiLama = isDigiSave ? getValByVariant(curr) : String(curr.Isi_Parameter ?? "").trim();
   const stateBaru = isHusky ? (document.getElementById("editState")?.value ?? "").trim() : "";
   const stateLama = isHusky ? getState(curr) : "";
 
@@ -782,6 +857,8 @@ function simpanEdit() {
       param: curr.Nama_Recipe,
       newVal: nilaiBaru,
       satuan: getSatuan(curr),
+      variant: isDigiSave ? activeVariant : undefined,
+      targetCol: isDigiSave ? (activeVariant === "ABS" ? "J" : "C") : undefined,
       state: isHusky ? stateBaru : undefined,
       fungsi: "",
       user: ""
@@ -793,7 +870,18 @@ function onSaveSuccess(rowIndex, newVal, fungsi, newState) {
   forceCloseEdit();
   const item = dataSheet.find(x => Number(x.rowIndex) === Number(rowIndex));
   if (item) {
-    item.Isi_Parameter = String(newVal ?? "");
+    if (isDigiforceMode()) {
+      if (activeVariant === "ABS") {
+        item.Kolom_J = String(newVal ?? "");
+        item.Isi_Parameter_ABS = String(newVal ?? "");
+      } else {
+        item.Isi_Parameter = String(newVal ?? "");
+        item.Isi_Parameter_PP = String(newVal ?? "");
+        item.Kolom_C = String(newVal ?? "");
+      }
+    } else {
+      item.Isi_Parameter = String(newVal ?? "");
+    }
     if (newState !== undefined && newState !== null) {
       item.State = String(newState);
       item.Kolom_I = String(newState);
@@ -832,7 +920,8 @@ function bukaHistory() {
     payload: {
       action: "history",
       mesin: curr.Mesin || targetMesin,
-      param: curr.Nama_Recipe
+      param: curr.Nama_Recipe,
+      variant: isDigiforceMode() ? activeVariant : undefined
     }
   });
 }
