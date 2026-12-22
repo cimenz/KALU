@@ -105,7 +105,7 @@ body.mode-assy2 .det-func{border-left-color:#2563eb}
 body.mode-assy2 .btn-hist{background:#dbeafe;color:#1e3a8a}
 body.mode-assy2 .btn-back{background:#1e40af;color:#f8fafc;border:1px solid #60a5fa}
 
-/* --- STYLE MESIN 8000 --- */
+/* --- STYLE MESIN 8000 (DAN DEFAULT FALLBACK MESIN TIDAK DIKENALI) --- */
 body.mode-8000{background:#23262b;--accent:#d97706}
 body.mode-8000 .hmi-frame{background:#334155;border-color:#0f172a}
 body.mode-8000 .machine-header{background:#1b1e23;border-bottom-color:#475569;color:#f6c445}
@@ -326,6 +326,7 @@ let isWittmann = false;
 let isArburg = false;
 let isAssy2 = false;
 let is8000 = false;
+let isFallback8000 = false;
 let isCoating = false;
 let isHusky = false;
 let isDigiforce = false;
@@ -375,11 +376,10 @@ function isEditableRow(item) {
   return getRowKind(item) === "normal";
 }
 
-// Mode tampilan Digiforce: "ALL" (Kolom C semua) | "PP" (Kolom C ber-flag) | "ABS" (Kolom J ber-flag)
 let activeMode = "ALL";
 
 function isDigiforceMode() {
-  return Boolean(isDigiforce) && !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && !is8000;
+  return Boolean(isDigiforce) && !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && !is8000 && !isFallback8000;
 }
 
 function getFlagToken(item) {
@@ -525,6 +525,7 @@ function renderData(rawJson) {
       mNorm.includes("KALU_ASSEMBLY_1") ||
       mNorm.endsWith("ASSY_1")
     );
+    isFallback8000 = !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && !is8000 && !isDigiforce;
 
     dataSheet = obj.rows;
     const inp = document.getElementById("searchInput");
@@ -537,7 +538,7 @@ function renderData(rawJson) {
 
     document.body.className = isArburg
       ? "mode-arburg"
-      : (isCoating ? "mode-coating" : (isHusky ? "mode-husky" : (isAssy2 ? "mode-assy2" : (is8000 ? "mode-8000" : (isDigiforceMode() ? "mode-digiforce" : "")))));
+      : (isCoating ? "mode-coating" : (isHusky ? "mode-husky" : (isAssy2 ? "mode-assy2" : ((is8000 || isFallback8000) ? "mode-8000" : (isDigiforceMode() ? "mode-digiforce" : "mode-8000")))));
     document.getElementById("stdDock").style.display = "block";
     document.getElementById("arbFab").style.display = "none";
 
@@ -635,7 +636,7 @@ function renderList() {
   if (!c) return;
   c.innerHTML = "";
   if (!filteredData.length) {
-    c.innerHTML = "<div style='padding:15px;text-align:left;background:#fff;'>Data tidak ditemukan.</div>";
+    c.innerHTML = "<div style='padding:15px;text-align:left;background:" + ((is8000 || isFallback8000) ? "#334155;color:#f8fafc" : "#fff") + ";'>Data tidak ditemukan.</div>";
     updateDetail();
     return;
   }
@@ -757,7 +758,7 @@ function renderList() {
         row.className = "param-row is-subheader" + (isSel ? " selected" : "");
         row.innerHTML = '<div class="cell-name">' + escHtml(recipeTxt) + '</div><div class="cell-val">Sub-Header</div>';
       } else {
-        const onCls = ((isAssy2 || is8000) && isOnValue(valTxt)) ? " is-on" : "";
+        const onCls = ((isAssy2 || is8000 || isFallback8000) && isOnValue(valTxt)) ? " is-on" : "";
         const diffBadge = (isDigi && isVariantDiff(item)) ? '<span class="var-diff">beda</span>' : '';
         row.className = "param-row" + onCls + (isSel ? " selected" : "");
         row.innerHTML =
