@@ -107,6 +107,7 @@ body.mode-assy2 .btn-back{background:#1e40af;color:#f8fafc;border:1px solid #60a
 
 /* --- STYLE MESIN 8000 (DAN DEFAULT FALLBACK MESIN TIDAK DIKENALI) --- */
 body.mode-8000{background:#23262b;--accent:#d97706}
+body.mode-8000 .variant-bar{display:none!important}
 body.mode-8000 .hmi-frame{background:#334155;border-color:#0f172a}
 body.mode-8000 .machine-header{background:#1b1e23;border-bottom-color:#475569;color:#f6c445}
 body.mode-8000 .badge-count{background:#334155;color:#fde68a;border:1px solid #64748b}
@@ -326,7 +327,7 @@ let isWittmann = false;
 let isArburg = false;
 let isAssy2 = false;
 let is8000 = false;
-let isFallback8000 = false;
+let isFallback8000 = true;
 let isCoating = false;
 let isHusky = false;
 let isDigiforce = false;
@@ -379,7 +380,7 @@ function isEditableRow(item) {
 let activeMode = "ALL";
 
 function isDigiforceMode() {
-  return Boolean(isDigiforce) && !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && !is8000 && !isFallback8000;
+  return Boolean(isDigiforce) && !isFallback8000 && !is8000 && !isAssy2 && !isHusky && !isCoating && !isArburg && !isWittmann;
 }
 
 function getFlagToken(item) {
@@ -511,20 +512,36 @@ function renderData(rawJson) {
     const obj = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson;
     if (!obj || !Array.isArray(obj.rows)) return;
 
+    // Reset semua flag dulu agar tidak nyangkut dari render sebelumnya
+    isWittmann = false;
+    isArburg = false;
+    isCoating = false;
+    isHusky = false;
+    isAssy2 = false;
+    is8000 = false;
+    isDigiforce = false;
+    isFallback8000 = true;
+
+    document.body.className = "mode-8000";
+
     targetMesin = String(obj.mesin || "MESIN").trim();
     const mNorm = normMesin(targetMesin);
-    isWittmann = Boolean(obj.isWittmann) || mNorm.includes("WITTMAN");
+
+    isWittmann = mNorm.includes("WITTMAN");
     isArburg = !isWittmann && (mNorm.includes("ARBURG") || mNorm.includes("MOLDING"));
     isCoating = !isWittmann && !isArburg && mNorm.includes("COATING");
     isHusky = !isWittmann && !isArburg && !isCoating && mNorm.includes("HUSKY");
     isAssy2 = !isWittmann && !isArburg && !isCoating && !isHusky && (mNorm.includes("ASSEMBLY_2") || mNorm.endsWith("ASSY_2"));
     is8000 = !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && mNorm.includes("8000");
+
+    // Merah + toggle HANYA untuk Digiforce / KALU_ASSEMBLY_1 / ASSY_1 (abaikan obj.isDigiforce)
     isDigiforce = !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && !is8000 && (
-      Boolean(obj.isDigiforce) ||
       mNorm.includes("DIGIFORCE") ||
+      mNorm === "KALU_ASSEMBLY_1" ||
       mNorm.includes("KALU_ASSEMBLY_1") ||
       mNorm.endsWith("ASSY_1")
     );
+
     isFallback8000 = !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && !is8000 && !isDigiforce;
 
     dataSheet = obj.rows;
@@ -538,7 +555,7 @@ function renderData(rawJson) {
 
     document.body.className = isArburg
       ? "mode-arburg"
-      : (isCoating ? "mode-coating" : (isHusky ? "mode-husky" : (isAssy2 ? "mode-assy2" : ((is8000 || isFallback8000) ? "mode-8000" : (isDigiforceMode() ? "mode-digiforce" : "mode-8000")))));
+      : (isCoating ? "mode-coating" : (isHusky ? "mode-husky" : (isAssy2 ? "mode-assy2" : (isDigiforce ? "mode-digiforce" : "mode-8000"))));
     document.getElementById("stdDock").style.display = "block";
     document.getElementById("arbFab").style.display = "none";
 
