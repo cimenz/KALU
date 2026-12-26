@@ -179,12 +179,26 @@
     .rank-qty b { font-size: 14px; color: var(--danger); display: block; }
     .rank-qty span { font-size: 10px; color: var(--muted); font-weight: 700; }
 
-    /* Account Management Cards */
+    /* Account Management Cards & Level Permissions Toggle */
     .account-card { background: #fff; border-radius: 18px; padding: 14px 16px; margin-bottom: 10px; border: 1px solid var(--line); box-shadow: var(--shadow-sm); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .account-card.is-self { border-color: #818cf8; background: #fafaff; }
     .acc-badge { display: inline-block; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 8px; margin-top: 4px; background: #e2e8f0; color: #334155; }
     .acc-badge.lvl-3 { background: #fef3c7; color: #b45309; }
     .acc-badge.lvl-2 { background: #dbeafe; color: #1d4ed8; }
+
+    .perm-level-bar { display: flex; gap: 8px; margin-bottom: 14px; }
+    .perm-level-btn { flex: 1; height: 42px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface-2); color: var(--muted); font-size: 13px; font-weight: 800; cursor: pointer; }
+    .perm-level-btn.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .perm-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .perm-row:last-of-type { border-bottom: none; }
+    .perm-title { font-size: 13.5px; font-weight: 800; color: var(--ink); }
+    .perm-desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .switch { position: relative; display: inline-block; width: 48px; height: 28px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch-slider { position: absolute; cursor: pointer; inset: 0; background: #cbd5e1; transition: 0.2s; border-radius: 999px; }
+    .switch-slider:before { position: absolute; content: ""; height: 22px; width: 22px; left: 3px; bottom: 3px; background: #fff; transition: 0.2s; border-radius: 50%; box-shadow: 0 2px 6px rgba(15,23,42,0.2); }
+    .switch input:checked + .switch-slider { background: var(--primary); }
+    .switch input:checked + .switch-slider:before { transform: translateX(20px); }
 
     .radio-group { display: flex; gap: 10px; }
     .radio-option { flex: 1; border: 1.5px solid var(--line); border-radius: 13px; padding: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 700; cursor: pointer; background: var(--surface-2); }
@@ -540,12 +554,12 @@
               <h3>Output</h3>
               <p>Pemakaian barang</p>
             </div>
-            <div class="menu-card" onclick="openMenu('history')">
+            <div id="cardMenuHistory" class="menu-card" onclick="openMenu('history')">
               <div class="menu-icon" style="background:#fef3c7; color:#d97706;">🕒</div>
               <h3>History</h3>
               <p>Log input & pakai</p>
             </div>
-            <div class="menu-card" onclick="openMenu('usage')">
+            <div id="cardMenuUsage" class="menu-card" onclick="openMenu('usage')">
               <div class="menu-icon" style="background:#cffafe; color:#0e7490;">📊</div>
               <h3>Chart</h3>
               <p>Grafik Pemakaian Part</p>
@@ -559,12 +573,12 @@
             <span class="category-pill">2 Menu</span>
           </div>
           <div class="menu-grid">
-            <div class="menu-card" onclick="openMenu('drawing')">
+            <div id="cardMenuDrawing" class="menu-card" onclick="openMenu('drawing')">
               <div class="menu-icon" style="background:#fae8ff; color:#a21caf;">📐</div>
               <h3>Drawing</h3>
               <p>Skema & part mesin</p>
             </div>
-            <div class="menu-card" onclick="openMenu('parameter')">
+            <div id="cardMenuParameter" class="menu-card" onclick="openMenu('parameter')">
               <div class="menu-icon" style="background:#e0f2fe; color:#0284c7;">🎛️</div>
               <h3>Parameter</h3>
               <p>Daftar mesin aktif</p>
@@ -578,12 +592,12 @@
             <span class="category-pill">3 Menu</span>
           </div>
           <div class="menu-grid">
-            <div class="menu-card" onclick="openMenu('placeholder', 'Note')">
+            <div id="cardMenuNote" class="menu-card" onclick="openMenu('placeholder', 'Note')">
               <div class="menu-icon" style="background:#e0e7ff; color:#4338ca;">📝</div>
               <h3>Note</h3>
               <p>Catatan kerja</p>
             </div>
-            <div class="menu-card" onclick="openMenu('placeholder', 'Tutorial')">
+            <div id="cardMenuTutorial" class="menu-card" onclick="openMenu('placeholder', 'Tutorial')">
               <div class="menu-icon" style="background:#dcfce7; color:#059669;">📘</div>
               <h3>Tutorial</h3>
               <p>Panduan singkat</p>
@@ -658,7 +672,7 @@
 
     <div id="accountScreen" class="hidden">
       <div class="nav-header">
-        <div class="nav-left"><button class="btn-back" onclick="goHome()">←</button><div class="nav-title">Kelola Akun (DB_Login)</div></div>
+        <div class="nav-left"><button class="btn-back" onclick="goHome()">←</button><div class="nav-title">Setting App (DB_Login)</div></div>
         <button class="btn btn-outline btn-sm" onclick="loadAccountsFromServer()">↻ Muat</button>
       </div>
       <div class="section-padding">
@@ -668,7 +682,8 @@
         </div>
         <div id="lvl3AccountTabs" class="tabs hidden">
           <button id="tabAccList" class="tab-btn active" onclick="switchAccountTab('list')">Daftar & Ubah Akun</button>
-          <button id="tabAccCreate" class="tab-btn" onclick="switchAccountTab('create')">+ Buat Akun Baru</button>
+          <button id="tabAccCreate" class="tab-btn" onclick="switchAccountTab('create')">+ Buat Akun</button>
+          <button id="tabAccPerm" class="tab-btn" onclick="switchAccountTab('perm')">Pengaturan Level</button>
         </div>
         <div id="subAccList"><div id="accountListContainer"></div></div>
         <div id="subAccCreate" class="card-box hidden">
@@ -684,6 +699,19 @@
             </select>
           </div>
           <button class="btn btn-primary" onclick="submitCreateAccount()">Simpan Akun ke DB_Login</button>
+        </div>
+        <div id="subAccPerm" class="card-box hidden">
+          <div style="font-size:15px; font-weight:800; margin-bottom:4px; color:#1e1b4b;">Pengaturan Hak Akses Menu per Level</div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:12px;">Khusus Level 3. Pilih level target, lalu aktifkan/matikan menu yang boleh diakses.</div>
+          <div class="perm-level-bar">
+            <button type="button" id="permLvlBtn1" class="perm-level-btn active" onclick="selectPermissionLevel(1)">Level 1</button>
+            <button type="button" id="permLvlBtn2" class="perm-level-btn" onclick="selectPermissionLevel(2)">Level 2</button>
+          </div>
+          <div id="permMenuList"></div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-outline" onclick="resetPermissionLevelDefault()">Reset Default</button>
+            <button type="button" class="btn btn-primary" onclick="savePermissionSettings()">Simpan Pengaturan Level</button>
+          </div>
         </div>
       </div>
     </div>
@@ -976,6 +1004,90 @@
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwHlTU_BIPYMMYl6bhJsXXfaJ5FkSc4O_pp_k5DhZcTTiN94LYjrSN93k-9Oje47VTL/exec";
     const CACHE_KEY = "kalu_offline_db_v1";
+    const PERM_CACHE_KEY = "kalu_menu_permissions_v1";
+
+    const MENU_PERMISSION_ITEMS = [
+      { key: "input", label: "Input", desc: "Tambah jenis & input stok", cardId: "cardMenuInput" },
+      { key: "output", label: "Output", desc: "Pemakaian barang", cardId: "cardMenuOutput" },
+      { key: "history", label: "History", desc: "Log input & pakai", cardId: "cardMenuHistory" },
+      { key: "usage", label: "Chart", desc: "Grafik pemakaian part", cardId: "cardMenuUsage" },
+      { key: "drawing", label: "Drawing", desc: "Skema & part mesin", cardId: "cardMenuDrawing" },
+      { key: "parameter", label: "Parameter", desc: "Daftar mesin aktif", cardId: "cardMenuParameter" },
+      { key: "note", label: "Note", desc: "Catatan kerja", cardId: "cardMenuNote" },
+      { key: "tutorial", label: "Tutorial", desc: "Panduan singkat", cardId: "cardMenuTutorial" }
+    ];
+
+    const DEFAULT_MENU_PERMISSIONS = {
+      1: { input: false, output: true, history: true, usage: true, drawing: true, parameter: true, note: true, tutorial: true },
+      2: { input: true, output: false, history: true, usage: true, drawing: true, parameter: true, note: true, tutorial: true }
+    };
+
+    let menuPermissions = cloneDefaultPermissions();
+    let activePermLevel = 1;
+
+    function cloneDefaultPermissions() {
+      return {
+        1: Object.assign({}, DEFAULT_MENU_PERMISSIONS[1]),
+        2: Object.assign({}, DEFAULT_MENU_PERMISSIONS[2])
+      };
+    }
+
+    function normalizeMenuPermissions(raw) {
+      const base = cloneDefaultPermissions();
+      if (!raw || typeof raw !== "object") return base;
+      [1, 2].forEach(lvl => {
+        const src = raw[lvl] || raw[String(lvl)];
+        if (src && typeof src === "object") {
+          MENU_PERMISSION_ITEMS.forEach(m => {
+            if (typeof src[m.key] === "boolean") base[lvl][m.key] = src[m.key];
+          });
+        }
+      });
+      return base;
+    }
+
+    function loadMenuPermissions() {
+      const fromCache = safeJsonParse(localStorage.getItem(PERM_CACHE_KEY));
+      if (fromCache) {
+        menuPermissions = normalizeMenuPermissions(fromCache);
+        return;
+      }
+      if (offlineDb && offlineDb.menuPermissions) {
+        menuPermissions = normalizeMenuPermissions(offlineDb.menuPermissions);
+      } else {
+        menuPermissions = cloneDefaultPermissions();
+      }
+    }
+
+    function saveMenuPermissionsLocal(perms) {
+      menuPermissions = normalizeMenuPermissions(perms);
+      localStorage.setItem(PERM_CACHE_KEY, JSON.stringify(menuPermissions));
+      if (offlineDb) {
+        offlineDb.menuPermissions = clonePermissionsSnapshot(menuPermissions);
+        localStorage.setItem(CACHE_KEY, JSON.stringify(offlineDb));
+      }
+    }
+
+    function clonePermissionsSnapshot(perms) {
+      return {
+        1: Object.assign({}, perms[1] || DEFAULT_MENU_PERMISSIONS[1]),
+        2: Object.assign({}, perms[2] || DEFAULT_MENU_PERMISSIONS[2])
+      };
+    }
+
+    function isMenuAllowedForLevel(lvlNum, menuKey) {
+      const n = Number(lvlNum || 1);
+      if (n >= 3) return true;
+      const map = menuPermissions[n] || DEFAULT_MENU_PERMISSIONS[n] || DEFAULT_MENU_PERMISSIONS[1];
+      return map[menuKey] !== false;
+    }
+
+    function resolveMenuKey(menu, title = "") {
+      if (menu === "placeholder") {
+        return String(title || "").trim().toLowerCase() === "tutorial" ? "tutorial" : "note";
+      }
+      return menu;
+    }
 
     const KALU_LOGO_SVG = `
       <svg viewBox="0 0 600 600" role="img" aria-label="Logo KALU PRODUCTION" style="display:block;background:#FBF4E8;font-family:'Fredoka',sans-serif;font-weight:600">
@@ -1006,7 +1118,8 @@
       usageAnalytics: null,
       machines: [],
       parametersByMachine: {},
-      drawings: []
+      drawings: [],
+      menuPermissions: cloneDefaultPermissions()
     };
     let currentInputCat = 'Electric';
     let currentOutputCat = 'Electric';
@@ -1049,7 +1162,10 @@
 
     function saveOfflineDb(syncBundle) {
       if (!syncBundle) return;
-      offlineDb = Object.assign({ parametersByMachine: {}, drawings: [] }, syncBundle);
+      offlineDb = Object.assign({ parametersByMachine: {}, drawings: [], menuPermissions: menuPermissions }, syncBundle);
+      if (syncBundle.menuPermissions) {
+        saveMenuPermissionsLocal(syncBundle.menuPermissions);
+      }
       localStorage.setItem(CACHE_KEY, JSON.stringify(offlineDb));
       const el = document.getElementById('lastSyncText');
       if (el) el.innerText = "Sync: " + (offlineDb.syncedAt || "-");
@@ -1165,6 +1281,7 @@
 
       const cached = safeJsonParse(localStorage.getItem(CACHE_KEY));
       if (cached && cached.jenis) offlineDb = Object.assign({ parametersByMachine: {}, drawings: [] }, cached);
+      loadMenuPermissions();
 
       hideAllScreens();
       document.getElementById('loginScreen').classList.remove('hidden');
@@ -1233,6 +1350,7 @@
     async function syncAllFromServer(showMsg = false) {
       const res = await callApi({ action: 'syncAll' }, "Sinkronisasi database...");
       if (res && res.status === 'success') {
+        if (currentUser) applyRolePermissions();
         if (showMsg) showToast("Database lokal diperbarui!", "success");
         if (!document.getElementById('drawingScreen').classList.contains('hidden')) initDrawingFilters(true);
         if (!document.getElementById('usageScreen').classList.contains('hidden')) renderUsageChart();
@@ -1274,6 +1392,7 @@
           levelNum: lvlNum,
           levelLabel: res.data.levelLabel || ("Level " + lvlNum)
         };
+        if (res.data.menuPermissions) saveMenuPermissionsLocal(res.data.menuPermissions);
         if (remember) localStorage.setItem('kalu_saved_creds', JSON.stringify({ username, password }));
         else localStorage.removeItem('kalu_saved_creds');
         showToast("Selamat datang, " + currentUser.username + "!", "success");
@@ -1307,25 +1426,27 @@
 
     function applyRolePermissions() {
       const lvlNum = Number(currentUser.levelNum || resolveLevelNumber(currentUser.level));
-      const cardInput = document.getElementById('cardMenuInput');
-      const cardOutput = document.getElementById('cardMenuOutput');
       const btnDelete = document.getElementById('btnDeleteItem');
       const accSub = document.getElementById('accountCardSubtitle');
 
-      cardInput.classList.remove('disabled');
-      cardOutput.classList.remove('disabled');
-      document.querySelectorAll('.lock-tag').forEach(el => el.remove());
+      document.querySelectorAll('#homeScreen .lock-tag').forEach(el => el.remove());
 
-      if (lvlNum === 2) {
-        cardOutput.classList.add('disabled');
-        cardOutput.innerHTML += '<span class="lock-tag">🔒</span>';
-      } else if (lvlNum === 1) {
-        cardInput.classList.add('disabled');
-        cardInput.innerHTML += '<span class="lock-tag">🔒</span>';
-      }
+      MENU_PERMISSION_ITEMS.forEach(m => {
+        const card = document.getElementById(m.cardId);
+        if (!card) return;
+        const allowed = isMenuAllowedForLevel(lvlNum, m.key);
+        card.classList.toggle('disabled', !allowed);
+        if (!allowed) {
+          const tag = document.createElement('span');
+          tag.className = 'lock-tag';
+          tag.innerText = '🔒';
+          card.appendChild(tag);
+        }
+      });
+
       btnDelete.classList.toggle('hidden', lvlNum !== 3);
       if (accSub) {
-        accSub.innerText = lvlNum === 3 ? "Kelola Akun Anda" : "Ubah username & password Anda";
+        accSub.innerText = lvlNum === 3 ? "Kelola Akun & Pengaturan Level" : "Ubah username & password Anda";
       }
     }
 
@@ -1333,16 +1454,21 @@
 
     function openMenu(menu, title = '') {
       const lvlNum = Number(currentUser.levelNum || resolveLevelNumber(currentUser.level));
+      if (menu !== 'account') {
+        const menuKey = resolveMenuKey(menu, title);
+        if (!isMenuAllowedForLevel(lvlNum, menuKey)) {
+          return showToast(`Akses menu ${title || menuKey} dibatasi untuk Level ${lvlNum}`, "error");
+        }
+      }
+
       if (menu === 'drawing') {
         hideAllScreens();
         document.getElementById('drawingScreen').classList.remove('hidden');
         document.getElementById('searchDrawing').value = '';
         initDrawingFilters();
       } else if (menu === 'input') {
-        if (lvlNum === 1) return showToast("Akses ditolak untuk Level 1", "error");
         hideAllScreens(); document.getElementById('inputScreen').classList.remove('hidden'); switchInputSub('jenis');
       } else if (menu === 'output') {
-        if (lvlNum === 2) return showToast("Akses ditolak untuk Level 2", "error");
         hideAllScreens(); document.getElementById('outputScreen').classList.remove('hidden');
         loadOutputItems('Electric', document.querySelector('#outputScreen .cat-pill'));
       } else if (menu === 'history') {
@@ -1375,9 +1501,8 @@
         cat: 'Akses', icon: '🔐', title: 'Login & Hak Akses Level', sub: 'Level 1, Level 2, Level 3', open: true,
         steps: [
           'Masukkan <b>Username</b> &amp; <b>Password</b>, centang <i>Simpan username dan password</i> bila perlu, lalu tekan <b>LOGIN</b>.',
-          '<b>Level 1:</b> Menu <b>Input</b> terkunci (🔒).',
-          '<b>Level 2:</b> Menu <b>Output</b> terkunci (🔒).',
-          '<b>Level 3:</b> Akses penuh termasuk hapus barang dan kelola semua akun.'
+          '<b>Level 1 &amp; 2:</b> Aktif/nonaktif menu diatur oleh Level 3 melalui <b>Pengaturan Level</b>.',
+          '<b>Level 3:</b> Akses penuh termasuk hapus barang, kelola semua akun, dan atur izin menu per level.'
         ],
         tip: 'Setelah login atau habis update data di spreadsheet, tekan <b>↻ Sync</b> agar cache lokal terbarui.'
       },
@@ -1435,10 +1560,10 @@
         tip: 'Pada mesin material ganda, pastikan pill <b>PP</b> / <b>ABS</b> sesuai sebelum menyimpan.'
       },
       {
-        cat: 'Akses', icon: '⚙️', title: 'Setting App (DB_Login)', sub: 'Ubah kredensial & akun tim',
+        cat: 'Akses', icon: '⚙️', title: 'Setting App (DB_Login)', sub: 'Ubah kredensial, akun tim & level',
         steps: [
           'Level 1 &amp; 2 dapat mengubah username dan password akun sendiri.',
-          'Level 3 dapat mengubah akun siapa saja, mengatur level akses, dan membuat akun baru di tab <b>+ Buat Akun Baru</b>.'
+          'Level 3 dapat mengubah akun siapa saja, membuat akun baru, dan mengatur aktif/nonaktif menu Level 1 &amp; 2 di tab <b>Pengaturan Level</b>.'
         ],
         tip: 'Jika mengubah akun sendiri, kredensial tersimpan otomatis ikut diperbarui.'
       }
@@ -1601,7 +1726,6 @@
       const targetUrl = activeDrawingUrl || (activeDrawingFileId ? `https://drive.google.com/file/d/${encodeURIComponent(activeDrawingFileId)}/preview` : '');
       if (!targetUrl) return showToast('Link PDF tidak tersedia', 'error');
 
-      // Tutup modal iframe di WebView utama agar tidak menelan Back
       const m = document.getElementById('modalDrawingPreview');
       if (m) m.classList.remove('active');
       const f = document.getElementById('drawPdfFrame');
@@ -1754,7 +1878,7 @@
         ? "Mode Level 3 — Kontrol Penuh DB_Login"
         : "Mode Level " + lvlNum + " — Edit Akun Pribadi";
       document.getElementById('accBannerDesc').innerText = isLvl3
-        ? "Anda dapat mengubah username, password, dan level semua user, serta membuat akun baru."
+        ? "Anda dapat mengubah akun, membuat akun baru, dan mengatur aktif/nonaktif menu Level 1 & 2."
         : "Anda hanya dapat mengubah username dan password akun Anda sendiri.";
 
       document.getElementById('lvl3AccountTabs').classList.toggle('hidden', !isLvl3);
@@ -1764,17 +1888,88 @@
     }
 
     function switchAccountTab(tab) {
-      const isList = tab === 'list';
-      document.getElementById('tabAccList').classList.toggle('active', isList);
-      document.getElementById('tabAccCreate').classList.toggle('active', !isList);
-      document.getElementById('subAccList').classList.toggle('hidden', !isList);
-      document.getElementById('subAccCreate').classList.toggle('hidden', isList);
+      const isLvl3 = Number(currentUser?.levelNum || 1) === 3;
+      const targetTab = (!isLvl3 && tab !== 'list') ? 'list' : tab;
+      document.getElementById('tabAccList').classList.toggle('active', targetTab === 'list');
+      document.getElementById('tabAccCreate').classList.toggle('active', targetTab === 'create');
+      document.getElementById('tabAccPerm').classList.toggle('active', targetTab === 'perm');
+      document.getElementById('subAccList').classList.toggle('hidden', targetTab !== 'list');
+      document.getElementById('subAccCreate').classList.toggle('hidden', targetTab !== 'create');
+      document.getElementById('subAccPerm').classList.toggle('hidden', targetTab !== 'perm');
+      if (targetTab === 'perm' && isLvl3) {
+        selectPermissionLevel(activePermLevel || 1);
+      }
+    }
+
+    function selectPermissionLevel(lvl) {
+      activePermLevel = (Number(lvl) === 2) ? 2 : 1;
+      document.getElementById('permLvlBtn1').classList.toggle('active', activePermLevel === 1);
+      document.getElementById('permLvlBtn2').classList.toggle('active', activePermLevel === 2);
+      renderPermissionToggles();
+    }
+
+    function renderPermissionToggles() {
+      const container = document.getElementById('permMenuList');
+      if (!container) return;
+      const lvlMap = menuPermissions[activePermLevel] || DEFAULT_MENU_PERMISSIONS[activePermLevel];
+      container.innerHTML = MENU_PERMISSION_ITEMS.map(m => {
+        const checked = lvlMap[m.key] !== false;
+        return `<div class="perm-row">
+          <div>
+            <div class="perm-title">${escHtml(m.label)}</div>
+            <div class="perm-desc">${escHtml(m.desc)}</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="onPermissionToggleChange('${m.key}', this.checked)">
+            <span class="switch-slider"></span>
+          </label>
+        </div>`;
+      }).join('');
+    }
+
+    function onPermissionToggleChange(menuKey, isEnabled) {
+      if (!menuPermissions[activePermLevel]) {
+        menuPermissions[activePermLevel] = Object.assign({}, DEFAULT_MENU_PERMISSIONS[activePermLevel]);
+      }
+      menuPermissions[activePermLevel][menuKey] = Boolean(isEnabled);
+    }
+
+    function resetPermissionLevelDefault() {
+      menuPermissions[activePermLevel] = Object.assign({}, DEFAULT_MENU_PERMISSIONS[activePermLevel]);
+      renderPermissionToggles();
+      showToast(`Pengaturan Level ${activePermLevel} direset ke default`, 'success');
+    }
+
+    async function savePermissionSettings() {
+      if (Number(currentUser?.levelNum || 1) !== 3) {
+        return showToast("Hanya Level 3 yang bisa menyimpan pengaturan level", "error");
+      }
+      saveMenuPermissionsLocal(menuPermissions);
+      applyRolePermissions();
+
+      const res = await callApi({
+        action: 'saveMenuPermissions',
+        actorUser: currentUser.username,
+        actorPass: currentUser.password,
+        permissions: clonePermissionsSnapshot(menuPermissions)
+      }, "Menyimpan pengaturan level...");
+
+      if (res && res.status === 'success') {
+        if (res.data && res.data.menuPermissions) saveMenuPermissionsLocal(res.data.menuPermissions);
+        applyRolePermissions();
+        showToast("Pengaturan level tersimpan & aktif!", "success");
+      } else {
+        showToast("Tersimpan di perangkat ini (server belum mendukung saveMenuPermissions)", "success");
+      }
     }
 
     async function loadAccountsFromServer() {
       const res = await callApi({ action: 'getAccounts', actorUser: currentUser.username, actorPass: currentUser.password }, "Memuat data DB_Login...");
-      if (res && res.status === 'success') { accountListCache = res.data.accounts || []; renderAccountCards(); }
-      else if (res) showToast(res.message, "error");
+      if (res && res.status === 'success') {
+        accountListCache = res.data.accounts || [];
+        if (res.data.menuPermissions) saveMenuPermissionsLocal(res.data.menuPermissions);
+        renderAccountCards();
+      } else if (res) showToast(res.message, "error");
     }
 
     function renderAccountCards() {
