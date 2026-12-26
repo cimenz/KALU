@@ -1,179 +1,190 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>KALU Inventory System</title>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>KALU - Sparepart & Machine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #eef2f7;
+      --primary: #4f46e5;
+      --primary-dark: #3730a3;
+      --primary-soft: #eef2ff;
+      --secondary: #0ea5e9;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --bg: #f1f5f9;
       --surface: #ffffff;
       --surface-2: #f8fafc;
       --ink: #0f172a;
       --muted: #64748b;
       --line: #e2e8f0;
-      --brand: #4f46e5;
-      --brand-2: #06b6d4;
-      --ok: #10b981;
-      --warn: #f59e0b;
-      --bad: #ef4444;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
     }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--ink); min-height: 100vh; }
+    .app-container { max-width: 540px; margin: 0 auto; min-height: 100vh; background: var(--bg); padding-bottom: 40px; position: relative; box-shadow: 0 0 40px rgba(15,23,42,0.06); }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { background: radial-gradient(circle at top, #dbeafe 0%, var(--bg) 55%); color: var(--ink); min-height: 100vh; display: flex; justify-content: center; }
-    .app-container { width: 100%; max-width: 540px; min-height: 100vh; padding-bottom: 36px; position: relative; }
-
-    .loader-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; z-index: 9999; flex-direction: column; color: #fff; gap: 12px; }
+    .loader-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; color: #fff; gap: 12px; }
     .loader-overlay.active { display: flex; }
-    .spinner { width: 42px; height: 42px; border: 4px solid rgba(255,255,255,0.25); border-top-color: #38bdf8; border-radius: 50%; animation: spin 0.75s linear infinite; }
+    .spinner { width: 42px; height: 42px; border: 4px solid rgba(255,255,255,0.25); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    .toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-130px); background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 999px; font-size: 13px; font-weight: 600; box-shadow: 0 12px 28px rgba(15,23,42,0.25); z-index: 10000; transition: transform 0.28s cubic-bezier(.2,.8,.2,1); max-width: 92%; text-align: center; }
-    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; padding: 11px 18px; border-radius: 14px; font-size: 13px; font-weight: 700; z-index: 10000; opacity: 0; pointer-events: none; transition: all 0.25s; box-shadow: 0 10px 25px rgba(0,0,0,0.2); max-width: 92%; text-align: center; }
+    .toast.show { opacity: 1; top: 24px; }
     .toast.success { background: #059669; }
     .toast.error { background: #dc2626; }
 
-    #loginScreen { min-height: 100vh; display: flex; align-items: center; padding: 22px; background: linear-gradient(155deg, #0f172a 0%, #312e81 52%, #0891b2 100%); }
-    .login-card { width: 100%; background: rgba(255,255,255,0.96); backdrop-filter: blur(14px); border-radius: 26px; padding: 30px 24px; box-shadow: 0 24px 60px rgba(2,6,23,0.35); }
-    .login-logo { width: 62px; height: 62px; border-radius: 20px; background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 28px; margin: 0 auto 14px; box-shadow: 0 10px 24px rgba(79,70,229,0.35); }
-    .login-card h1 { text-align: center; font-size: 23px; font-weight: 800; letter-spacing: -0.4px; }
-    .login-card p { text-align: center; font-size: 13px; color: var(--muted); margin: 5px 0 22px; }
+    #loginScreen { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 24px; background: radial-gradient(circle at top right, #4f46e5, #1e1b4b 75%); }
+    .login-card { background: rgba(255, 255, 255, 0.96); border-radius: 26px; padding: 30px 24px; box-shadow: 0 24px 50px rgba(0,0,0,0.3); }
+    .login-logo { width: 92px; height: 92px; background: #FBF4E8; border-radius: 24px; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; overflow: hidden; border: 2px solid #e2e8f0; box-shadow: 0 10px 20px rgba(15,23,42,0.18); }
+    .login-logo svg { width: 100%; height: 100%; display: block; }
+    .topbar-logo { width: 46px; height: 46px; border-radius: 14px; background: #FBF4E8; border: 1.5px solid rgba(255,255,255,0.45); overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 4px 12px rgba(0,0,0,0.18); }
+    .topbar-logo svg { width: 100%; height: 100%; display: block; }
+    .topbar-brand { display: flex; align-items: center; gap: 12px; }
+    .login-card h1 { text-align: center; font-size: 24px; font-weight: 800; color: #1e1b4b; }
+    .login-card p { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: 24px; }
 
     .form-group { margin-bottom: 14px; }
-    .form-group label { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 6px; color: #334155; }
-    .form-control { width: 100%; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 14px; font-size: 14px; background: var(--surface-2); color: var(--ink); transition: all 0.18s; }
-    .form-control:focus { outline: none; border-color: var(--brand); background: #fff; box-shadow: 0 0 0 4px rgba(79,70,229,0.12); }
-    .form-control:disabled { background: #e2e8f0; color: #64748b; font-weight: 600; }
-
+    .form-group label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 6px; }
+    .form-control { width: 100%; height: 48px; border: 1.5px solid var(--line); border-radius: 14px; padding: 0 14px; font-size: 14px; background: var(--surface-2); color: var(--ink); outline: none; transition: all 0.2s; }
+    .form-control:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12); }
+    .form-control:read-only,
+    .form-control:disabled {
+      background: #e2e8f0;
+      color: #475569;
+      border-color: #cbd5e1;
+      cursor: not-allowed;
+      opacity: 1;
+    }
     .password-wrapper { position: relative; }
-    .toggle-pass { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: #e2e8f0; border: none; color: var(--ink); font-size: 11.5px; font-weight: 700; padding: 5px 9px; border-radius: 8px; cursor: pointer; }
-    .checkbox-row { display: flex; align-items: center; gap: 9px; margin: 4px 0 18px; font-size: 13px; cursor: pointer; }
-    .checkbox-row input { width: 17px; height: 17px; accent-color: var(--brand); }
+    .toggle-pass { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: #e2e8f0; border: none; border-radius: 8px; padding: 4px 8px; color: #475569; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; margin: 12px 0 20px; font-size: 13px; color: #475569; cursor: pointer; }
+    .checkbox-row input { width: 17px; height: 17px; accent-color: var(--primary); }
 
-    .btn { width: 100%; padding: 13px 16px; border: none; border-radius: 14px; font-size: 14px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: transform 0.1s, opacity 0.15s; }
+    .btn { width: 100%; height: 48px; border: none; border-radius: 14px; font-size: 14.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: transform 0.1s; }
     .btn:active { transform: scale(0.98); }
-    .btn-primary { background: linear-gradient(135deg, var(--brand), #6366f1); color: #fff; box-shadow: 0 8px 20px rgba(79,70,229,0.28); }
-    .btn-success { background: var(--ok); color: #fff; }
-    .btn-danger { background: var(--bad); color: #fff; }
+    .btn-primary { background: linear-gradient(135deg, #4f46e5, #4338ca); color: #fff; box-shadow: 0 6px 16px rgba(79,70,229,0.25); }
+    .btn-success { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
+    .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; }
     .btn-outline { background: #fff; border: 1.5px solid var(--line); color: var(--ink); }
-    .btn-sm { padding: 9px 12px; font-size: 12px; width: auto; border-radius: 11px; }
+    .btn-sm { height: 38px; font-size: 12.5px; padding: 0 12px; width: auto; border-radius: 11px; }
 
-    .debug-box { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 11px; word-break: break-all; }
+    .debug-box { margin-top: 12px; padding: 10px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; font-size: 11px; color: #991b1b; word-break: break-all; }
 
-    .topbar { background: linear-gradient(145deg, #0f172a 0%, #312e81 60%, #0891b2 100%); color: #fff; padding: 22px 20px 26px; border-bottom-left-radius: 28px; border-bottom-right-radius: 28px; box-shadow: 0 12px 28px rgba(15,23,42,0.18); }
+    .topbar { background: linear-gradient(135deg, #312e81, #4f46e5 55%, #0284c7); color: #fff; padding: 20px 20px 26px; border-bottom-left-radius: 28px; border-bottom-right-radius: 28px; box-shadow: 0 12px 28px rgba(49, 46, 129, 0.22); }
     .topbar-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .user-badge { display: inline-block; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.24); padding: 3px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-top: 6px; text-transform: uppercase; letter-spacing: 0.6px; }
-    .topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-    .icon-btn { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.22); color: #fff; padding: 8px 12px; border-radius: 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .sync-strip { margin-top: 14px; display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.12); padding: 9px 13px; border-radius: 14px; font-size: 11.5px; }
-    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; display: inline-block; margin-right: 6px; }
+    .user-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.18); backdrop-filter: blur(6px); padding: 4px 12px; border-radius: 20px; font-size: 11.5px; font-weight: 700; margin-top: 6px; border: 1px solid rgba(255,255,255,0.25); }
+    .topbar-actions { display: flex; gap: 8px; }
+    .icon-btn { background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.28); color: #fff; padding: 8px 11px; border-radius: 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .sync-strip { margin-top: 14px; background: rgba(15, 23, 42, 0.22); border-radius: 12px; padding: 7px 12px; font-size: 11px; display: flex; justify-content: space-between; align-items: center; }
+    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #34d399; display: inline-block; margin-right: 6px; }
 
-    .section-padding { padding: 18px; }
+    .section-padding { padding: 16px 18px; }
     .category-section { margin-bottom: 20px; }
-    .category-section:last-child { margin-bottom: 0; }
-    .category-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; padding: 0 4px; }
-    .category-title { font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: #334155; display: flex; align-items: center; gap: 7px; }
-    .category-pill { font-size: 10.5px; font-weight: 700; color: var(--brand); background: #e0e7ff; padding: 2px 9px; border-radius: 999px; }
+    .category-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; padding: 0 2px; }
+    .category-title { font-size: 13.5px; font-weight: 800; color: #1e293b; display: flex; align-items: center; gap: 7px; letter-spacing: 0.2px; }
+    .category-pill { font-size: 10.5px; font-weight: 700; color: var(--muted); background: #e2e8f0; padding: 2px 9px; border-radius: 20px; }
 
     .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .menu-card { background: var(--surface); border-radius: 22px; padding: 18px 14px; text-align: center; border: 1.5px solid rgba(226,232,240,0.8); box-shadow: 0 8px 20px rgba(15,23,42,0.04); cursor: pointer; transition: all 0.18s; position: relative; }
-    .menu-card:hover { transform: translateY(-2px); border-color: #c7d2fe; }
-    .menu-card.disabled { opacity: 0.45; cursor: not-allowed; background: #e2e8f0; }
-    .menu-icon { width: 48px; height: 48px; border-radius: 15px; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
-    .menu-card h3 { font-size: 14.5px; font-weight: 800; }
-    .menu-card p { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
-    .lock-tag { position: absolute; top: 10px; right: 10px; font-size: 10.5px; background: #cbd5e1; color: #334155; padding: 3px 8px; border-radius: 999px; font-weight: 700; }
+    .menu-card { background: var(--surface); border-radius: 20px; padding: 16px 14px; box-shadow: var(--shadow-sm); border: 1px solid var(--line); cursor: pointer; position: relative; transition: all 0.15s; }
+    .menu-card:active { transform: scale(0.97); }
+    .menu-card.disabled { opacity: 0.45; cursor: not-allowed; }
+    .menu-icon { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 21px; margin-bottom: 10px; }
+    .menu-card h3 { font-size: 14.5px; font-weight: 800; margin-bottom: 3px; color: var(--ink); }
+    .menu-card p { font-size: 11.5px; color: var(--muted); line-height: 1.3; }
+    .lock-tag { position: absolute; top: 10px; right: 10px; background: #fee2e2; color: #dc2626; font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 8px; }
 
-    .nav-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: rgba(255,255,255,0.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 100; }
-    .nav-left { display: flex; align-items: center; gap: 12px; }
-    .btn-back { background: var(--surface-2); border: 1px solid var(--line); width: 38px; height: 38px; border-radius: 12px; font-size: 18px; cursor: pointer; }
-    .nav-title { font-size: 16px; font-weight: 800; }
+    .nav-header { background: var(--surface); padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 40; }
+    .nav-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .btn-back { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
+    .nav-title { font-size: 16.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .tabs { display: flex; background: #e2e8f0; padding: 4px; border-radius: 14px; margin-bottom: 14px; }
-    .tab-btn { flex: 1; padding: 10px; border: none; background: transparent; border-radius: 11px; font-size: 13px; font-weight: 700; color: var(--muted); cursor: pointer; }
-    .tab-btn.active { background: #fff; color: var(--brand); box-shadow: 0 3px 10px rgba(15,23,42,0.08); }
+    .tab-btn { flex: 1; padding: 10px; border: none; border-radius: 11px; font-size: 12.5px; font-weight: 700; background: transparent; color: var(--muted); cursor: pointer; }
+    .tab-btn.active { background: #fff; color: var(--primary); box-shadow: var(--shadow-sm); }
 
-    .cat-pills { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-    .cat-pill { flex: 1; min-width: 72px; padding: 10px 8px; border: 1.5px solid var(--line); background: #fff; border-radius: 13px; font-size: 12.5px; font-weight: 700; cursor: pointer; text-align: center; }
-    .cat-pill.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .cat-pills { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 2px; }
+    .cat-pill { flex: 1; text-align: center; padding: 10px 8px; border-radius: 12px; background: #fff; border: 1.5px solid var(--line); font-size: 12.5px; font-weight: 700; color: var(--muted); cursor: pointer; white-space: nowrap; }
+    .cat-pill.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
 
-    .card-box { background: #fff; border-radius: 20px; padding: 18px; border: 1px solid var(--line); box-shadow: 0 8px 20px rgba(15,23,42,0.04); margin-bottom: 14px; }
+    .card-box { background: #fff; border-radius: 20px; padding: 18px; box-shadow: var(--shadow-sm); border: 1px solid var(--line); margin-bottom: 14px; }
     .search-box { position: relative; margin-bottom: 12px; }
     .search-box input { padding-left: 38px; background: #fff; }
     .search-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); }
 
-    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
-    .kpi-card { background: #fff; border-radius: 18px; padding: 14px 12px; border: 1px solid var(--line); box-shadow: 0 6px 16px rgba(15,23,42,0.04); text-align: center; }
-    .kpi-val { font-size: 20px; font-weight: 800; color: #1e1b4b; }
-    .kpi-lbl { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 3px; }
+    .item-card { background: #fff; border-radius: 18px; padding: 15px; margin-bottom: 10px; border: 1px solid var(--line); box-shadow: var(--shadow-sm); cursor: pointer; }
+    .item-card.low-stock { border-left: 5px solid var(--danger); }
+    .item-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+    .item-name { font-size: 14.5px; font-weight: 800; line-height: 1.3; }
+    .stock-badge { background: var(--primary-soft); color: var(--primary); font-weight: 800; font-size: 12.5px; padding: 4px 10px; border-radius: 10px; white-space: nowrap; }
+    .low-stock .stock-badge { background: #fee2e2; color: #dc2626; }
+    .item-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 12px; color: var(--muted); }
 
+    .machine-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .machine-card { background: #fff; border-radius: 20px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow-sm); cursor: pointer; display: flex; flex-direction: column; }
+    .machine-thumb-wrap { width: 100%; aspect-ratio: 4 / 3; background: #e2e8f0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .machine-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .machine-fallback { font-size: 36px; color: #64748b; }
+    .machine-name { padding: 12px; font-size: 13px; font-weight: 800; text-align: center; line-height: 1.35; color: var(--ink); flex: 1; display: flex; align-items: center; justify-content: center; }
+
+    /* Drawing Part Cards & PDF Viewer */
+    .drawing-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .drawing-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .drawing-card { background: #fff; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow-sm); cursor: pointer; display: flex; flex-direction: column; transition: transform 0.12s; }
+    .drawing-card:active { transform: scale(0.98); }
+    .drawing-thumb-wrap { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #e2e8f0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .drawing-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .drawing-fallback { font-size: 34px; color: #64748b; display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 800; }
+    .drawing-station-tag { position: absolute; top: 8px; left: 8px; background: rgba(15, 23, 42, 0.78); color: #fff; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 8px; max-width: 85%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .drawing-body { padding: 10px 12px 12px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
+    .drawing-title { font-size: 13px; font-weight: 800; color: var(--ink); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .drawing-sub { font-size: 11px; font-weight: 700; color: var(--primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pdf-frame { width: 100%; height: 58vh; border: 1px solid var(--line); border-radius: 14px; background: #0f172a; }
+
+    /* Chart & Analytics Styles */
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .kpi-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px 10px; text-align: center; box-shadow: var(--shadow-sm); }
+    .kpi-val { font-size: 18px; font-weight: 800; color: var(--primary); }
+    .kpi-lbl { font-size: 10.5px; font-weight: 700; color: var(--muted); margin-top: 2px; }
     .chart-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .chart-title { font-size: 14px; font-weight: 800; color: var(--ink); }
     .chart-sub { font-size: 11px; color: var(--muted); font-weight: 600; }
-
-    .cat-bars { display: flex; flex-direction: column; gap: 10px; }
+    .cat-bars { display: flex; flex-direction: column; gap: 11px; }
     .bar-row { display: flex; flex-direction: column; gap: 4px; }
     .bar-meta { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
-    .bar-track { width: 100%; height: 11px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
-    .bar-fill.electric { background: linear-gradient(90deg, #4f46e5, #06b6d4); }
-    .bar-fill.mechanic { background: linear-gradient(90deg, #f59e0b, #ea580c); }
+    .bar-track { width: 100%; height: 11px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 99px; transition: width 0.35s ease; }
+    .bar-fill.electric { background: linear-gradient(90deg, #4f46e5, #6366f1); }
+    .bar-fill.mechanic { background: linear-gradient(90deg, #0ea5e9, #0284c7); }
     .bar-fill.pneumatic { background: linear-gradient(90deg, #10b981, #059669); }
     .bar-fill.unknown { background: #64748b; }
 
-    .rank-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .rank-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
     .rank-item:last-child { border-bottom: none; padding-bottom: 0; }
-    .rank-num { width: 28px; height: 28px; border-radius: 10px; background: #eef2ff; color: var(--brand); font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+    .rank-num { width: 28px; height: 28px; border-radius: 9px; background: var(--primary-soft); color: var(--primary); font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .rank-num.top1 { background: #fef3c7; color: #b45309; }
     .rank-num.top2 { background: #e2e8f0; color: #334155; }
     .rank-num.top3 { background: #ffedd5; color: #c2410c; }
     .rank-info { flex: 1; min-width: 0; }
-    .rank-name { font-size: 13.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rank-name { font-size: 13px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .rank-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .rank-mini-track { width: 100%; height: 6px; background: #f1f5f9; border-radius: 999px; overflow: hidden; margin-top: 6px; }
-    .rank-mini-fill { height: 100%; background: linear-gradient(90deg, #4f46e5, #06b6d4); border-radius: 999px; }
-    .rank-qty { text-align: right; flex: 0 0 auto; }
-    .rank-qty b { font-size: 15px; color: #0f172a; display: block; }
-    .rank-qty span { font-size: 10.5px; color: var(--muted); font-weight: 700; }
+    .rank-mini-track { width: 100%; height: 6px; background: #f1f5f9; border-radius: 99px; margin-top: 5px; overflow: hidden; }
+    .rank-mini-fill { height: 100%; background: linear-gradient(90deg, #06b6d4, #4f46e5); border-radius: 99px; }
+    .rank-qty { text-align: right; flex-shrink: 0; }
+    .rank-qty b { font-size: 14px; color: var(--danger); display: block; }
+    .rank-qty span { font-size: 10px; color: var(--muted); font-weight: 700; }
 
-    .item-card { background: #fff; border-radius: 18px; padding: 15px; margin-bottom: 10px; border: 1.5px solid var(--line); cursor: pointer; transition: border-color 0.15s; }
-    .item-card:hover { border-color: var(--brand); }
-    .item-card.low-stock { border-left: 5px solid var(--bad); background: #fff5f5; }
-    .item-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
-    .item-name { font-size: 15px; font-weight: 800; }
-    .stock-badge { background: #eef2ff; color: var(--brand); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
-    .item-card.low-stock .stock-badge { background: #fee2e2; color: #b91c1c; }
-    .item-meta { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 10px; font-size: 12px; color: var(--muted); }
-    .item-meta span b { color: var(--ink); }
-
-    .account-card { background: #fff; border-radius: 16px; padding: 14px 15px; margin-bottom: 10px; border: 1.5px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .account-card.is-self { border-color: #818cf8; background: #f5f3ff; }
-    .acc-badge { display: inline-block; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: #e0e7ff; color: #3730a3; margin-top: 4px; }
-    .acc-badge.lvl-3 { background: #fef3c7; color: #92400e; }
-    .acc-badge.lvl-2 { background: #dcfce7; color: #166534; }
-
-    .machine-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px; }
-    .machine-card { background: var(--surface); border: 1.5px solid var(--line); border-radius: 20px; overflow: hidden; box-shadow: 0 8px 20px rgba(15,23,42,0.05); cursor: pointer; transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s; }
-    .machine-card:hover { transform: translateY(-2px); border-color: var(--brand); box-shadow: 0 12px 24px rgba(79,70,229,0.12); }
-    .machine-thumb-wrap { width: 100%; aspect-ratio: 4 / 3; background: linear-gradient(135deg, #e2e8f0, #f8fafc); display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .machine-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .machine-fallback { font-size: 34px; color: #64748b; }
-    .machine-name { padding: 12px 12px 14px; font-size: 13.5px; font-weight: 800; text-align: center; color: var(--ink); line-height: 1.3; }
-
-    /* Drawing Menu */
-    .drawing-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-    .drawing-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .drawing-card { background: #fff; border: 1.5px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 8px 18px rgba(15,23,42,0.05); cursor: pointer; display: flex; flex-direction: column; transition: transform 0.15s, border-color 0.15s; }
-    .drawing-card:hover { transform: translateY(-2px); border-color: var(--brand); }
-    .drawing-thumb-wrap { width: 100%; aspect-ratio: 4 / 3; background: #f1f5f9; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .drawing-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .drawing-fallback { font-size: 12px; font-weight: 800; color: #475569; padding: 10px; text-align: center; }
-    .drawing-station-tag { position: absolute; top: 8px; left: 8px; background: rgba(15,23,42,0.78); color: #fff; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
-    .drawing-body { padding: 10px 11px 12px; }
-    .drawing-title { font-size: 12.5px; font-weight: 800; color: var(--ink); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .drawing-sub { font-size: 10.5px; color: var(--muted); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .pdf-frame { width: 100%; height: 60vh; border: 1px solid var(--line); border-radius: 14px; background: #f8fafc; }
+    /* Account Management Cards */
+    .account-card { background: #fff; border-radius: 18px; padding: 14px 16px; margin-bottom: 10px; border: 1px solid var(--line); box-shadow: var(--shadow-sm); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .account-card.is-self { border-color: #818cf8; background: #fafaff; }
+    .acc-badge { display: inline-block; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 8px; margin-top: 4px; background: #e2e8f0; color: #334155; }
+    .acc-badge.lvl-3 { background: #fef3c7; color: #b45309; }
+    .acc-badge.lvl-2 { background: #dbeafe; color: #1d4ed8; }
 
     .radio-group { display: flex; gap: 10px; }
     .radio-option { flex: 1; border: 1.5px solid var(--line); border-radius: 13px; padding: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 700; cursor: pointer; background: var(--surface-2); }
@@ -184,7 +195,8 @@
     .modal-sheet { background: #fff; width: 100%; max-width: 540px; border-top-left-radius: 26px; border-top-right-radius: 26px; padding: 24px 20px 30px; max-height: 90vh; overflow-y: auto; }
     .modal-title { font-size: 17px; font-weight: 800; margin-bottom: 14px; }
     .btn-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
-    .btn-row { display: flex; gap: 10px; margin-top: 14px; }
+    .btn-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    .btn-row .btn { flex: 1 1 140px; }
 
     .history-card { background: #fff; border-radius: 16px; padding: 14px; margin-bottom: 10px; border: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .history-qty-in { background: #d1fae5; color: #047857; padding: 6px 12px; border-radius: 12px; font-weight: 800; font-size: 14px; }
@@ -193,117 +205,246 @@
     .hidden { display: none !important; }
     .empty-state { text-align: center; padding: 42px 20px; color: var(--muted); font-size: 14px; }
 
-    #paramDetailScreen { --bg-app: #1e88e5; --card-bg: #fff; --text-main: #0f172a; --text-muted: #64748b; --accent: #1e88e5; --border: #cbd5e1; background: var(--bg-app); min-height: 100vh; width: 100%; position: relative; }
+    /* ==================== PARAM DETAIL ==================== */
+    #paramDetailScreen {
+      --bg-app: #1e88e5;
+      --card-bg: #fff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent: #1e88e5;
+      --border: #cbd5e1;
+      background: var(--bg-app);
+      min-height: 100vh;
+      width: 100%;
+      position: relative;
+      text-align: left;
+    }
     #paramDetailScreen.mode-arburg { background: #14191f; color: #f1f5f9; font-family: 'Courier New', Consolas, monospace; font-size: 12px; --accent: #2563eb; }
-    #paramDetailScreen .app-shell { padding: 8px 8px 176px; display: flex; flex-direction: column; gap: 8px; }
-    #paramDetailScreen .hmi-frame { background: #ffffff; border: 2px solid #334155; border-radius: 10px; overflow: hidden; box-shadow: 0 3px 10px rgba(0,0,0,0.22); }
-    #paramDetailScreen .machine-header { background: #1e293b; border-bottom: 2px solid #0f172a; padding: 10px 12px; font-size: 14px; font-weight: 700; color: #f8fafc; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    #paramDetailScreen .machine-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    #paramDetailScreen .badge-count { flex: 0 0 auto; font-size: 11px; background: #0f172a; color: #e2e8f0; border: 1px solid #475569; padding: 4px 9px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
-    #paramDetailScreen .search-bar { background: #f1f5f9; padding: 8px; border-bottom: 1px solid #cbd5e1; }
-    #paramDetailScreen .variant-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 8px; background: #f8fafc; border-bottom: 1px solid #cbd5e1; }
-    #paramDetailScreen .variant-label { font-size: 11px; font-weight: 800; color: #475569; letter-spacing: .3px; margin-right: 2px; }
-    #paramDetailScreen .var-pill { border: 1px solid #94a3b8; background: #ffffff; color: #0f172a; border-radius: 999px; padding: 4px 11px; font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
-    #paramDetailScreen .var-pill.active { background: #1d4ed8; color: #ffffff; border-color: #1e3a8a; }
-    #paramDetailScreen .var-diff { display: inline-flex; align-items: center; font-size: 10px; font-weight: 800; color: #92400e; background: #fef3c7; border: 1px solid #f59e0b; padding: 1px 6px; border-radius: 999px; margin-left: 6px; white-space: nowrap; }
-    #paramDetailScreen .search-bar input { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid #94a3b8; border-radius: 8px; font-size: 14px; background: #ffffff; color: #0f172a; text-align: left; }
-    #paramDetailScreen .table-header { display: grid; grid-template-columns: minmax(0,1fr) 104px 68px; background: #e2e8f0; border-bottom: 2px solid #94a3b8; font-weight: 800; font-size: 11.5px; color: #1e293b; letter-spacing: .3px; }
-    #paramDetailScreen .table-header div { padding: 8px 10px; text-align: left; }
-    #paramDetailScreen .table-header div:nth-child(2) { text-align: right; padding-right: 8px; }
-    #paramDetailScreen .table-header div:last-child { text-align: left; padding-left: 6px; }
-    #paramDetailScreen .param-container { background: #ffffff; }
-    #paramDetailScreen .param-row { display: grid; grid-template-columns: minmax(0,1fr) 104px 68px; border-bottom: 1px solid #f1f5f9; cursor: pointer; min-height: 44px; background: #ffffff; }
-    #paramDetailScreen .cell-name { color: #0f172a; font-weight: 600; font-size: 13px; padding: 9px 10px; display: flex; align-items: center; overflow-wrap: anywhere; text-align: left; }
-    #paramDetailScreen .cell-val { color: #0f172a; font-weight: 700; font-size: 13px; padding: 9px 8px; display: flex; align-items: center; justify-content: flex-end; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    #paramDetailScreen .cell-unit { color: #475569; font-weight: 600; font-size: 12px; padding: 9px 10px 9px 6px; display: flex; align-items: center; justify-content: flex-start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #paramDetailScreen .param-row.is-header { grid-template-columns: minmax(0,1fr) 108px; background: #1d4ed8; border-top: 2px solid #1e3a8a; border-bottom: 2px solid #1e3a8a; margin-top: 2px; }
-    #paramDetailScreen .param-row.is-header .cell-name { color: #ffffff; font-weight: 800; font-size: 13.5px; }
-    #paramDetailScreen .param-row.is-header .cell-val { color: #dbeafe; justify-content: center; font-size: 10px; padding: 8px 6px; font-weight: 800; text-transform: uppercase; }
-    #paramDetailScreen .param-row.is-header .cell-unit { display: none; }
-    #paramDetailScreen .param-row.is-subheader { grid-template-columns: minmax(0,1fr) 108px; background: #e0f2fe; border-top: 1px solid #bae6fd; border-bottom: 1px solid #7dd3fc; }
-    #paramDetailScreen .param-row.is-subheader .cell-name { color: #0369a1; font-weight: 800; font-size: 13px; padding-left: 14px; }
-    #paramDetailScreen .param-row.is-subheader .cell-val { color: #0284c7; justify-content: center; font-size: 11px; font-weight: 700; text-transform: uppercase; }
-    #paramDetailScreen .param-row.is-subheader .cell-unit { display: none; }
-    #paramDetailScreen .param-row.selected { background: #dbeafe; box-shadow: inset 4px 0 0 #2563eb; }
-    #paramDetailScreen .param-row.selected .cell-name { color: #1e3a8a; font-weight: 700; }
-    #paramDetailScreen .param-row.selected .cell-val { color: #1d4ed8; font-weight: 800; }
-    #paramDetailScreen .param-row.selected .cell-unit { color: #1e40af; font-weight: 700; }
+    #paramDetailScreen .app-shell { padding: 8px 8px 168px; display: flex; flex-direction: column; gap: 8px; }
+
+    .hmi-frame { background: #ffffff; border: 2px solid #334155; border-radius: 10px; overflow: hidden; box-shadow: 0 3px 10px rgba(0,0,0,0.22); }
+    .machine-header { background: #1e293b; border-bottom: 2px solid #0f172a; padding: 10px 12px; font-size: 14px; font-weight: 700; color: #f8fafc; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .machine-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .badge-count { flex: 0 0 auto; font-size: 11px; background: #0f172a; color: #e2e8f0; border: 1px solid #475569; padding: 4px 9px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
+    .search-bar { background: #f1f5f9; padding: 8px; border-bottom: 1px solid #cbd5e1; }
+    .variant-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 8px; background: #f8fafc; border-bottom: 1px solid #cbd5e1; }
+    .variant-label { font-size: 11px; font-weight: 800; color: #475569; letter-spacing: .3px; margin-right: 2px; }
+    .var-pill { border: 1px solid #94a3b8; background: #ffffff; color: #0f172a; border-radius: 999px; padding: 4px 11px; font-size: 11.5px; font-weight: 800; cursor: pointer; transition: all .12s ease; white-space: nowrap; }
+    .var-pill.active { background: #1d4ed8; color: #ffffff; border-color: #1e3a8a; }
+    .var-diff { display: inline-flex; align-items: center; font-size: 10px; font-weight: 800; color: #92400e; background: #fef3c7; border: 1px solid #f59e0b; padding: 1px 6px; border-radius: 999px; margin-left: 6px; white-space: nowrap; }
+    .search-bar input { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid #94a3b8; border-radius: 8px; font-size: 14px; background: #ffffff; color: #0f172a; text-align: left; }
+    .table-header { display: grid; grid-template-columns: minmax(0,1fr) 104px 68px; background: #e2e8f0; border-bottom: 2px solid #94a3b8; font-weight: 800; font-size: 11.5px; color: #1e293b; letter-spacing: .3px; }
+    .table-header div { padding: 8px 10px; text-align: left; }
+    .table-header div:nth-child(2) { text-align: right; padding-right: 8px; }
+    .table-header div:last-child { text-align: left; padding-left: 6px; }
+    .param-container { background: #ffffff; }
+    .param-row { display: grid; grid-template-columns: minmax(0,1fr) 104px 68px; border-bottom: 1px solid #f1f5f9; cursor: pointer; min-height: 44px; background: #ffffff; transition: background-color .1s ease; }
+    .cell-name { background: transparent; color: #0f172a; font-weight: 600; font-size: 13px; padding: 9px 10px; display: flex; align-items: center; overflow-wrap: anywhere; text-align: left; }
+    .cell-val { background: transparent; color: #0f172a; font-weight: 700; font-size: 13px; padding: 9px 8px; display: flex; align-items: center; justify-content: flex-end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .cell-unit { background: transparent; color: #475569; font-weight: 600; font-size: 12px; padding: 9px 10px 9px 6px; display: flex; align-items: center; justify-content: flex-start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .param-row.is-header { grid-template-columns: minmax(0,1fr) 92px; background: #1d4ed8; border-top: 2px solid #1e3a8a; border-bottom: 2px solid #1e3a8a; margin-top: 2px; }
+    .param-row.is-header .cell-name { color: #ffffff; font-weight: 800; font-size: 13.5px; letter-spacing: .2px; }
+    .param-row.is-header .cell-val { color: #dbeafe; justify-content: center; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; }
+    .param-row.is-header .cell-unit { display: none; }
+    .param-row.is-subheader { grid-template-columns: minmax(0,1fr) 108px; background: #e0f2fe; border-top: 1px solid #bae6fd; border-bottom: 1px solid #7dd3fc; }
+    .param-row.is-subheader .cell-name { color: #0369a1; font-weight: 800; font-size: 13px; padding-left: 14px; }
+    .param-row.is-subheader .cell-val { color: #0284c7; justify-content: center; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .param-row.is-subheader .cell-unit { display: none; }
+
+    .param-row.selected { background: #dbeafe; box-shadow: inset 4px 0 0 #2563eb; }
+    .param-row.selected .cell-name { color: #1e3a8a; font-weight: 700; }
+    .param-row.selected .cell-val { color: #1d4ed8; font-weight: 800; }
+    .param-row.selected .cell-unit { color: #1e40af; font-weight: 700; }
+    .param-row.is-header.selected { background: #1e3a8a; box-shadow: inset 4px 0 0 #facc15; }
+    .param-row.is-header.selected .cell-val { color: #fde047; }
+    .param-row.is-subheader.selected { background: #bae6fd; box-shadow: inset 4px 0 0 #0284c7; }
+
     #paramDetailScreen.mode-digiforce { background: #7f1d1d; --accent: #b91c1c; }
     #paramDetailScreen.mode-digiforce .hmi-frame { border-color: #991b1b; }
     #paramDetailScreen.mode-digiforce .machine-header { background: #991b1b; border-bottom-color: #7f1d1d; color: #fef2f2; }
     #paramDetailScreen.mode-digiforce .badge-count { background: #450a0a; color: #fecaca; border-color: #f87171; }
-    #paramDetailScreen.mode-digiforce .var-pill.active { background: #b91c1c; color: #fff; border-color: #7f1d1d; }
-    #paramDetailScreen.mode-digiforce .param-row.is-header { background: #b91c1b; }
+    #paramDetailScreen.mode-digiforce .variant-bar { background: #fef2f2; border-bottom-color: #fecaca; }
+    #paramDetailScreen.mode-digiforce .variant-label { color: #7f1d1d; }
+    #paramDetailScreen.mode-digiforce .var-pill { border-color: #fca5a5; color: #7f1d1d; }
+    #paramDetailScreen.mode-digiforce .var-pill.active { background: #b91c1c; color: #ffffff; border-color: #7f1d1d; }
+    #paramDetailScreen.mode-digiforce .table-header { background: #fee2e2; border-bottom-color: #fca5a5; color: #7f1d1d; }
+    #paramDetailScreen.mode-digiforce .param-row.is-header { background: #b91c1b; border-top-color: #7f1d1d; border-bottom-color: #7f1d1d; }
+    #paramDetailScreen.mode-digiforce .param-row.is-header .cell-val { color: #fecaca; }
+    #paramDetailScreen.mode-digiforce .param-row.is-subheader { background: #fef2f2; border-top-color: #fecaca; border-bottom-color: #f87171; }
+    #paramDetailScreen.mode-digiforce .param-row.is-subheader .cell-name,
+    #paramDetailScreen.mode-digiforce .param-row.is-subheader .cell-val { color: #991b1b; }
+    #paramDetailScreen.mode-digiforce .param-row.selected { background: #fee2e2; box-shadow: inset 4px 0 0 #dc2626; }
+    #paramDetailScreen.mode-digiforce .param-row.selected .cell-name { color: #7f1d1d; }
+    #paramDetailScreen.mode-digiforce .param-row.selected .cell-val { color: #b91c1c; }
+    #paramDetailScreen.mode-digiforce .detail-card { border-top-color: #dc2626; }
+    #paramDetailScreen.mode-digiforce .det-func { border-left-color: #dc2626; }
+    #paramDetailScreen.mode-digiforce .btn-edit { background: #b91c1c; color: #ffffff; }
+
     #paramDetailScreen.mode-assy2 { background: #2563eb; --accent: #2563eb; }
     #paramDetailScreen.mode-assy2 .hmi-frame { background: #6ba5df; border-color: #1e40af; }
-    #paramDetailScreen.mode-assy2 .machine-header { background: #1d4ed8; color: #fff; }
-    #paramDetailScreen.mode-assy2 .param-row { background: #6ba5df; border-bottom: 1px solid rgba(255,255,255,0.32); }
-    #paramDetailScreen.mode-assy2 .cell-name, #paramDetailScreen.mode-assy2 .cell-val { color: #fff; }
+    #paramDetailScreen.mode-assy2 .machine-header { background: #1d4ed8; border-bottom-color: #1e3a8a; color: #ffffff; }
+    #paramDetailScreen.mode-assy2 .badge-count { background: #0f172a; color: #dbeafe; border: none; }
+    #paramDetailScreen.mode-assy2 .search-bar { background: #dbeafe; border-bottom-color: #60a5fa; }
+    #paramDetailScreen.mode-assy2 .table-header { background: #3b82f6; border-bottom-color: #1d4ed8; color: #ffffff; }
+    #paramDetailScreen.mode-assy2 .table-header div:nth-child(2),
+    #paramDetailScreen.mode-assy2 .table-header div:last-child { text-align: center; }
+    #paramDetailScreen.mode-assy2 .param-container { background: #6ba5df; }
+    #paramDetailScreen.mode-assy2 .param-row { border-bottom: 1px solid rgba(255,255,255,0.32); min-height: 48px; background: #6ba5df; }
+    #paramDetailScreen.mode-assy2 .cell-name { background: #6ba5df; color: #ffffff; border-right: 1px solid rgba(255,255,255,0.32); font-weight: 700; }
+    #paramDetailScreen.mode-assy2 .cell-val { background: #6ba5df; color: #ffffff; padding: 6px 8px; justify-content: center; }
+    #paramDetailScreen.mode-assy2 .cell-unit { background: #5a96d4; color: #eff6ff; justify-content: center; }
+    #paramDetailScreen.mode-assy2 .param-row:nth-child(even) .cell-name { background: #7fb3e6; }
+    #paramDetailScreen.mode-assy2 .param-row:nth-child(even) .cell-val { background: #7fb3e6; }
+    #paramDetailScreen.mode-assy2 .param-row:nth-child(even) .cell-unit { background: #6da5de; }
+    #paramDetailScreen.mode-assy2 .param-row.is-on .cell-val { background: #4ea854; color: #052e16; border-radius: 6px; box-shadow: inset 0 0 0 1px #14532d; }
+    #paramDetailScreen.mode-assy2 .param-row.selected { box-shadow: none; }
+    #paramDetailScreen.mode-assy2 .param-row.selected .cell-name { background: #1e40af; color: #ffffff; }
+    #paramDetailScreen.mode-assy2 .param-row.selected .cell-val { background: #facc15; color: #0f172a; box-shadow: inset 0 0 0 2px #854d0e; }
+    #paramDetailScreen.mode-assy2 .param-row.selected .cell-unit { background: #1d4ed8; color: #fde047; }
+    #paramDetailScreen.mode-assy2 .detail-card { border-top-color: #2563eb; }
+    #paramDetailScreen.mode-assy2 .det-func { border-left-color: #2563eb; }
+    #paramDetailScreen.mode-assy2 .btn-hist { background: #dbeafe; color: #1e3a8a; }
+    #paramDetailScreen.mode-assy2 .detail-card .btn-back { background: #1e40af; color: #f8fafc; border: 1px solid #60a5fa; }
+
     #paramDetailScreen.mode-8000 { background: #23262b; --accent: #d97706; }
     #paramDetailScreen.mode-8000 .variant-bar { display: none !important; }
     #paramDetailScreen.mode-8000 .hmi-frame { background: #334155; border-color: #0f172a; }
-    #paramDetailScreen.mode-8000 .machine-header { background: #1b1e23; color: #f6c445; }
-    #paramDetailScreen.mode-8000 .param-row { background: #9fb0c7; border-bottom: 1px solid #475569; }
+    #paramDetailScreen.mode-8000 .machine-header { background: #1b1e23; border-bottom-color: #475569; color: #f6c445; }
+    #paramDetailScreen.mode-8000 .badge-count { background: #334155; color: #fde68a; border: 1px solid #64748b; }
+    #paramDetailScreen.mode-8000 .search-bar { background: #2c3542; border-bottom-color: #475569; }
+    #paramDetailScreen.mode-8000 .search-bar input { background: #0f172a; color: #f8fafc; border-color: #64748b; }
+    #paramDetailScreen.mode-8000 .table-header { background: #334155; border-bottom-color: #0f172a; color: #f8fafc; }
+    #paramDetailScreen.mode-8000 .table-header div:last-child { text-align: center; }
+    #paramDetailScreen.mode-8000 .param-container { background: #64748b; }
+    #paramDetailScreen.mode-8000 .param-row { border-bottom: 1px solid #475569; min-height: 46px; background: #9fb0c7; }
+    #paramDetailScreen.mode-8000 .cell-name { background: #9fb0c7; color: #0f172a; border-right: 1px solid #64748b; font-weight: 700; }
+    #paramDetailScreen.mode-8000 .cell-val { background: #9fb0c7; color: #0f172a; justify-content: flex-end; padding: 9px 10px; }
+    #paramDetailScreen.mode-8000 .cell-unit { background: #889bb5; color: #0f172a; justify-content: center; }
+    #paramDetailScreen.mode-8000 .param-row:nth-child(even) .cell-name { background: #cbd5e1; }
+    #paramDetailScreen.mode-8000 .param-row:nth-child(even) .cell-val { background: #cbd5e1; }
+    #paramDetailScreen.mode-8000 .param-row:nth-child(even) .cell-unit { background: #b5c2d1; }
     #paramDetailScreen.mode-8000 .param-row.is-on .cell-val { background: #4ea854; color: #052e16; }
+    #paramDetailScreen.mode-8000 .param-row.selected { box-shadow: none; }
     #paramDetailScreen.mode-8000 .param-row.selected .cell-name { background: #f6c445; color: #111827; }
+    #paramDetailScreen.mode-8000 .param-row.selected .cell-val { background: #eab308; color: #0f172a; box-shadow: inset 0 0 0 2px #713f12; }
+    #paramDetailScreen.mode-8000 .param-row.selected .cell-unit { background: #ca8a04; color: #fff; }
+    #paramDetailScreen.mode-8000 .detail-card { background: #1e2228; color: #f3f4f6; border-top-color: #f6c445; }
+    #paramDetailScreen.mode-8000 .det-label { color: #cbd5e1; }
+    #paramDetailScreen.mode-8000 .det-name { color: #f6c445; }
+    #paramDetailScreen.mode-8000 .det-func { background: #2b303a; color: #e5e7eb; border-left-color: #f6c445; }
+    #paramDetailScreen.mode-8000 .btn-edit { background: #d97706; color: #fff; }
+    #paramDetailScreen.mode-8000 .btn-hist { background: #374151; color: #f9fafb; border: 1px solid #4b5563; }
+    #paramDetailScreen.mode-8000 .detail-card .btn-back { background: #111827; color: #e5e7eb; border: 1px solid #6b7280; }
+
     #paramDetailScreen.mode-coating { background: #1e293b; --accent: #0f766e; }
-    #paramDetailScreen .coat-frame { background: #e2e8f0; border: 2px solid #0f766e; border-radius: 12px; overflow: hidden; }
-    #paramDetailScreen .coat-header { background: #0f766e; color: #f8fafc; padding: 11px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    #paramDetailScreen .coat-search { background: #f1f5f9; padding: 8px; }
-    #paramDetailScreen .coat-search input { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid #94a3b8; border-radius: 8px; }
-    #paramDetailScreen .coat-list { padding: 8px; display: flex; flex-direction: column; gap: 7px; }
-    #paramDetailScreen .coat-card { background: #fff; border: 1px solid #cbd5e1; border-left: 4px solid #0f766e; border-radius: 9px; padding: 9px 11px; cursor: pointer; display: flex; flex-direction: column; gap: 5px; }
-    #paramDetailScreen .coat-card.selected { border-color: #0284c7; background: #f0f9ff; }
-    #paramDetailScreen .coat-val { font-size: 12.5px; font-weight: 800; background: #f1f5f9; padding: 1px 7px; border-radius: 6px; }
-    #paramDetailScreen .coat-val.is-on { background: #dcfce7; color: #166534; }
+    .coat-frame { background: #e2e8f0; border: 2px solid #0f766e; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.28); }
+    .coat-header { background: #0f766e; color: #f8fafc; border-bottom: 2px solid #115e59; padding: 11px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .coat-title { font-size: 14px; font-weight: 800; letter-spacing: .3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .coat-search { background: #f1f5f9; padding: 8px; border-bottom: 1px solid #cbd5e1; }
+    .coat-search input { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid #94a3b8; border-radius: 8px; font-size: 14px; background: #fff; color: #0f172a; text-align: left; }
+    .coat-list { padding: 8px; display: flex; flex-direction: column; gap: 7px; background: #e2e8f0; }
+    .coat-card { background: #ffffff; border: 1px solid #cbd5e1; border-left: 4px solid #0f766e; border-radius: 9px; padding: 9px 11px; cursor: pointer; display: flex; flex-direction: column; gap: 5px; }
+    .coat-card.selected { border-color: #0284c7; border-left-color: #0284c7; box-shadow: 0 0 0 2px rgba(2,132,199,0.28); background: #f0f9ff; }
+    .coat-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .coat-param { font-size: 13.5px; font-weight: 700; color: #0f172a; overflow-wrap: anywhere; flex: 1 1 auto; }
+    .coat-val { display: inline-block; font-size: 12.5px; font-weight: 800; color: #0f172a; background: #f1f5f9; border: 1px solid #cbd5e1; padding: 1px 7px; border-radius: 6px; white-space: nowrap; }
+    .coat-val.is-on { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .coat-val.is-off { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+    .coat-subline { font-size: 11px; color: #64748b; display: flex; justify-content: space-between; gap: 8px; }
+    .coat-card.is-header { background: #1d4ed8; border-color: #1e3a8a; border-left: 5px solid #93c5fd; margin-top: 4px; }
+    .coat-card.is-header .coat-param { color: #ffffff; font-weight: 800; }
+    .coat-card.is-header .coat-tag { background: rgba(255,255,255,0.18); color: #dbeafe; border: 1px solid rgba(255,255,255,0.35); font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; }
+    .coat-card.is-subheader { background: #e0f2fe; border-color: #7dd3fc; border-left: 5px solid #0284c7; margin-left: 6px; }
+    .coat-card.is-subheader .coat-param { color: #0369a1; font-weight: 800; }
+    .coat-card.is-subheader .coat-tag { background: #bae6fd; color: #0c4a6e; border: 1px solid #38bdf8; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; }
+    #paramDetailScreen.mode-coating .detail-card { border-top-color: #0f766e; }
+    #paramDetailScreen.mode-coating .det-func { border-left-color: #0f766e; }
+    #paramDetailScreen.mode-coating .btn-edit { background: #0f766e; color: #fff; }
+
     #paramDetailScreen.mode-husky { background: #1e293b; --accent: #0284c7; }
-    #paramDetailScreen .husky-frame { background: #e2e8f0; border: 2px solid #0369a1; border-radius: 12px; overflow: hidden; }
-    #paramDetailScreen .husky-header { background: #0369a1; color: #f8fafc; padding: 11px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    #paramDetailScreen .husky-search { background: #f1f5f9; padding: 8px; }
-    #paramDetailScreen .husky-search input { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid #94a3b8; border-radius: 8px; }
-    #paramDetailScreen .husky-list { padding: 8px; display: flex; flex-direction: column; gap: 7px; }
-    #paramDetailScreen .husky-card { background: #fff; border: 1px solid #cbd5e1; border-left: 4px solid #0284c7; border-radius: 9px; padding: 9px 11px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
-    #paramDetailScreen .husky-card.selected { border-color: #0284c7; background: #f0f9ff; }
-    #paramDetailScreen .husky-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    #paramDetailScreen .husky-val { font-size: 12.5px; font-weight: 800; background: #e0f2fe; padding: 1px 8px; border-radius: 6px; }
-    #paramDetailScreen .husky-val.is-on { background: #dcfce7; color: #166534; }
-    #paramDetailScreen .husky-state { font-size: 11.5px; font-weight: 700; background: #f1f5f9; padding: 1px 7px; border-radius: 6px; }
-    #paramDetailScreen .npp-frame { background: #fff; border: 2px solid #334155; border-radius: 10px; overflow: hidden; }
-    #paramDetailScreen .npp-header { background: #e2e8f0; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    #paramDetailScreen .npp-tab { background: #fff; padding: 6px 10px; border-radius: 7px; border-top: 3px solid #f97316; font-family: ui-monospace, Consolas, monospace; font-size: 12px; font-weight: 700; }
-    #paramDetailScreen .npp-search { background: #f1f5f9; padding: 8px; }
-    #paramDetailScreen .npp-search input { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-family: ui-monospace, Consolas, monospace; }
-    #paramDetailScreen .npp-body { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
-    #paramDetailScreen .npp-row { display: flex; border-bottom: 1px solid #f1f5f9; cursor: pointer; min-height: 44px; }
-    #paramDetailScreen .npp-gutter { flex: 0 0 54px; background: #f1f5f9; color: #475569; text-align: right; padding: 9px 8px; border-right: 1px solid var(--border); font-size: 12px; font-weight: 700; }
-    #paramDetailScreen .npp-code { flex: 1 1 auto; padding: 9px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    #paramDetailScreen .npp-row.selected .npp-code { background: #eff6ff; box-shadow: inset 3px 0 0 #2563eb; }
-    #paramDetailScreen .kw-val { color: #b91c1c; font-weight: 700; background: #fef2f2; border: 1px solid #fecaca; padding: 1px 6px; border-radius: 5px; font-size: 12px; }
-    #paramDetailScreen .arb-box { background: #232a32; border: 2px solid #94a3b8; border-radius: 10px; overflow: hidden; }
-    #paramDetailScreen .arb-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: #1b222a; color: #f8fafc; font-weight: 700; }
-    #paramDetailScreen .arb-search { padding: 8px; background: #182028; }
-    #paramDetailScreen .arb-search input { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid #64748b; border-radius: 8px; background: #0f172a; color: #fde047; }
-    #paramDetailScreen .arb-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; min-height: 46px; border-bottom: 1px solid #334155; cursor: pointer; background: #232a32; }
-    #paramDetailScreen .arb-item .lbl { color: #f8fafc; font-weight: 600; }
-    #paramDetailScreen .arb-item .val { color: #4ade80; font-weight: 700; }
-    #paramDetailScreen .arb-item.selected { background: #1d4ed8; }
-    #paramDetailScreen .arb-item.is-header { background: #1e3a8a; }
-    #paramDetailScreen .arb-item.is-subheader { background: #0f172a; }
-    #paramDetailScreen .detail-card { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 540px; z-index: 20; background: #fff; border-radius: 14px 14px 0 0; padding: 10px 12px 12px; box-shadow: 0 -4px 14px rgba(0,0,0,0.25); border-top: 2px solid #93c5fd; }
-    #paramDetailScreen .det-label { font-size: 10px; color: #64748b; font-weight: 700; text-transform: uppercase; margin-bottom: 2px; }
-    #paramDetailScreen .det-name { font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #paramDetailScreen .det-func { font-size: 12.5px; color: #334155; background: #f1f5f9; padding: 7px 10px; border-radius: 8px; border-left: 4px solid var(--accent); margin-bottom: 8px; }
-    #paramDetailScreen .btn-group-3 { display: grid; grid-template-columns: 1.1fr 1fr 0.9fr; gap: 7px; }
-    #paramDetailScreen .btn-edit { background: var(--accent); color: #fff; min-height: 42px; border-radius: 8px; font-weight: 700; border: none; cursor: pointer; }
-    #paramDetailScreen .btn-hist { background: #e2e8f0; color: #1e293b; min-height: 42px; border-radius: 8px; font-weight: 700; border: 1px solid #cbd5e1; cursor: pointer; }
-    #paramDetailScreen .detail-card .btn-back { width: 100%; height: auto; background: #334155; color: #f1f5f9; min-height: 42px; padding: 0 12px; border-radius: 8px; font-weight: 700; border: none; cursor: pointer; white-space: nowrap; }
+    .husky-frame { background: #e2e8f0; border: 2px solid #0369a1; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.28); }
+    .husky-header { background: #0369a1; color: #f8fafc; border-bottom: 2px solid #075985; padding: 11px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .husky-title { font-size: 14px; font-weight: 800; letter-spacing: .3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .husky-search { background: #f1f5f9; padding: 8px; border-bottom: 1px solid #cbd5e1; }
+    .husky-search input { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid #94a3b8; border-radius: 8px; font-size: 14px; background: #fff; color: #0f172a; text-align: left; }
+    .husky-list { padding: 8px; display: flex; flex-direction: column; gap: 7px; background: #e2e8f0; }
+    .husky-card { background: #ffffff; border: 1px solid #cbd5e1; border-left: 4px solid #0284c7; border-radius: 9px; padding: 9px 11px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+    .husky-card.selected { border-color: #0284c7; border-left-color: #0369a1; box-shadow: 0 0 0 2px rgba(2,132,199,0.28); background: #f0f9ff; }
+    .husky-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .husky-param { font-size: 13.5px; font-weight: 700; color: #0f172a; overflow-wrap: anywhere; }
+    .husky-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .husky-val { font-size: 12.5px; font-weight: 800; color: #0f172a; background: #e0f2fe; border: 1px solid #7dd3fc; padding: 1px 8px; border-radius: 6px; white-space: nowrap; }
+    .husky-val.is-on { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .husky-val.is-off { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+    .husky-state { font-size: 11.5px; font-weight: 700; color: #334155; background: #f1f5f9; border: 1px solid #cbd5e1; padding: 1px 7px; border-radius: 6px; white-space: nowrap; }
+    .husky-detail { font-size: 11.5px; color: #475569; overflow-wrap: anywhere; }
+    #paramDetailScreen.mode-husky .detail-card { border-top-color: #0284c7; }
+    #paramDetailScreen.mode-husky .det-func { border-left-color: #0284c7; }
+    #paramDetailScreen.mode-husky .btn-edit { background: #0284c7; color: #fff; }
+
+    .npp-frame { background: #fff; border: 2px solid #334155; border-radius: 10px; overflow: hidden; box-shadow: 0 3px 10px rgba(0,0,0,0.25); }
+    .npp-header { background: #e2e8f0; border-bottom: 1px solid #94a3b8; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .npp-tab { min-width: 0; background: #fff; padding: 6px 10px; border-radius: 7px; border-top: 3px solid #f97316; font-family: ui-monospace, Consolas, monospace; font-size: 12px; font-weight: 700; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .npp-search { background: #f1f5f9; padding: 8px; border-bottom: 1px solid var(--border); }
+    .npp-search input { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; font-family: ui-monospace, Consolas, monospace; background: #fff; text-align: left; }
+    .npp-body { font-family: ui-monospace, 'Consolas', 'Courier New', monospace; font-size: 13px; }
+    .npp-row { display: flex; border-bottom: 1px solid #f1f5f9; cursor: pointer; align-items: stretch; min-height: 44px; }
+    .npp-gutter { flex: 0 0 54px; background: #f1f5f9; color: #475569; text-align: right; padding: 9px 8px; border-right: 1px solid var(--border); user-select: none; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .npp-code { flex: 1 1 auto; min-width: 0; padding: 9px 10px; display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 6px; color: #1e293b; overflow-wrap: anywhere; text-align: left; line-height: 1.4; }
+    .npp-row.selected .npp-gutter { background: #dbeafe; color: #1d4ed8; font-weight: 800; }
+    .npp-row.selected .npp-code { background: #eff6ff; box-shadow: inset 3px 0 0 #2563eb; }
+    .kw-blue { color: #00f; font-weight: 700; }
+    .kw-purple { color: #7c3aed; font-weight: 700; }
+    .kw-val { color: #b91c1c; font-weight: 700; background: #fef2f2; border: 1px solid #fecaca; padding: 1px 6px; border-radius: 5px; white-space: nowrap; font-size: 12px; }
+
+    .arb-box { background: #232a32; border: 2px solid #94a3b8; border-radius: 10px; overflow: hidden; box-shadow: 0 3px 12px rgba(0,0,0,0.35); }
+    .arb-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; background: #1b222a; border-bottom: 2px solid #94a3b8; font-size: 13.5px; font-weight: 700; color: #f8fafc; }
+    .arb-search { padding: 8px; background: #182028; border-bottom: 1px solid #475569; }
+    .arb-search input { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid #64748b; border-radius: 8px; background: #0f172a; color: #fde047; font-family: inherit; font-size: 13px; text-align: left; }
+    .arb-list { display: flex; flex-direction: column; }
+    .arb-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; min-height: 46px; border-bottom: 1px solid #334155; cursor: pointer; background: #232a32; }
+    .arb-item:nth-child(even) { background: #27303a; }
+    .arb-item .lbl { color: #f8fafc; overflow-wrap: anywhere; flex: 1 1 auto; font-weight: 600; }
+    .arb-item .val-wrap { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+    .arb-item .val { color: #4ade80; font-weight: 700; white-space: nowrap; }
+    .arb-item .unit { color: #94a3b8; font-size: 11.5px; white-space: nowrap; }
+    .arb-item.selected { background: #1d4ed8; }
+    .arb-item.selected .val { background: #facc15; color: #0f172a; padding: 1px 6px; border-radius: 4px; }
+    .arb-item.selected .unit { color: #e2e8f0; }
+    .arb-item.is-header { background: #1e3a8a; border-top: 1px solid #60a5fa; border-bottom: 1px solid #60a5fa; }
+    .arb-item.is-header .lbl { color: #ffffff; font-weight: 800; letter-spacing: .2px; }
+    .arb-item.is-header .badge-hdr { background: #facc15; color: #0f172a; font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
+    .arb-item.is-subheader { background: #0f172a; border-bottom: 1px solid #475569; }
+    .arb-item.is-subheader .lbl { color: #cbd5e1; font-weight: 700; }
+    .arb-item.is-subheader .badge-sub { background: #1e293b; color: #93c5fd; border: 1px solid #475569; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
+    #paramDetailScreen.mode-arburg .detail-card { background: #111827; color: #f8fafc; border-top-color: #3b82f6; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    #paramDetailScreen.mode-arburg .det-label { color: #94a3b8; }
+    #paramDetailScreen.mode-arburg .det-name { color: #f8fafc; }
+    #paramDetailScreen.mode-arburg .det-func { background: #1e293b; color: #fde047; border-left-color: #3b82f6; }
+    #paramDetailScreen.mode-arburg .btn-edit { background: #2563eb; color: #ffffff; }
+    #paramDetailScreen.mode-arburg .btn-hist { background: #1e293b; color: #f8fafc; border: 1px solid #475569; }
+    #paramDetailScreen.mode-arburg .detail-card .btn-back { background: #0f172a; color: #e2e8f0; border: 1px solid #64748b; }
+
+    .detail-card { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 540px; z-index: 20; background: var(--card-bg); border-radius: 14px 14px 0 0; padding: 10px 12px 12px; box-shadow: 0 -4px 14px rgba(0,0,0,0.25); border-top: 2px solid #93c5fd; text-align: left; }
+    .det-label { font-size: 10px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 2px; }
+    .det-name { font-size: 13px; font-weight: 700; color: var(--text-main); margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .det-func { font-size: 12.5px; color: #334155; background: #f1f5f9; padding: 7px 10px; border-radius: 8px; border-left: 4px solid var(--accent); margin-bottom: 8px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .btn-group-3 { display: grid; grid-template-columns: 1.15fr 1fr 0.85fr; gap: 7px; }
+    .btn-edit { background: var(--accent); color: #fff; min-height: 42px; border-radius: 8px; font-weight: 700; border: none; cursor: pointer; }
+    .btn-hist { background: #e2e8f0; color: #1e293b; min-height: 42px; border-radius: 8px; font-weight: 700; border: 1px solid #cbd5e1; cursor: pointer; }
+    .detail-card .btn-back { width: 100%; height: auto; background: #334155; color: #f1f5f9; min-height: 42px; padding: 0 12px; border-radius: 8px; font-weight: 700; border: 1px solid #64748b; cursor: pointer; white-space: nowrap; }
 
     .param-modal-bg { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.65); align-items: flex-end; justify-content: center; z-index: 600; }
     .param-modal-bg.active { display: flex; }
     .param-modal-box { background: #fff; width: 100%; max-width: 540px; border-radius: 16px 16px 0 0; padding: 16px 16px 22px; max-height: 85vh; overflow-y: auto; }
-    .edit-warn { display: none; margin-bottom: 10px; padding: 8px 10px; border-radius: 8px; background: #fef2e2; border: 1px solid #fca5a5; color: #b91c1c; font-size: 12.5px; font-weight: 600; }
-    .hist-item { border-bottom: 1px solid #e2e8f0; padding: 9px 0; font-size: 12px; color: #334155; }
+    .edit-warn { display: none; margin-bottom: 10px; padding: 8px 10px; border-radius: 8px; background: #fef2f2; border: 1px solid #fca5a5; color: #b91c1c; font-size: 12.5px; font-weight: 600; line-height: 1.35; }
+    .hist-item { border-bottom: 1px solid #e2e8f0; padding: 9px 0; font-size: 12px; color: #334155; line-height: 1.45; }
     .hist-note { margin-top: 3px; font-style: italic; color: #475569; }
+
+    .save-lock { display: none; position: fixed; inset: 0; z-index: 20000; background: rgba(15,23,42,0.58); backdrop-filter: blur(2px); align-items: center; justify-content: center; pointer-events: all; touch-action: none; }
+    .save-lock.active { display: flex; }
+    .save-lock-card { background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 14px; padding: 18px 22px; display: flex; align-items: center; gap: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.45); font-size: 13.5px; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -316,7 +457,7 @@
   <div class="app-container">
     <div id="loginScreen">
       <div class="login-card">
-        <div class="login-logo">⚡</div>
+        <div class="login-logo" data-app-logo></div>
         <h1>KALU</h1>
         <p>Sparepart & Machine</p>
         <div class="form-group">
@@ -342,10 +483,13 @@
     <div id="homeScreen" class="hidden">
       <div class="topbar">
         <div class="topbar-row">
-          <div>
-            <div style="font-size: 12.5px; opacity: 0.85;">Halo,</div>
-            <h2 id="displayUsername" style="font-size: 21px; font-weight: 800;">User</h2>
-            <span id="displayLevel" class="user-badge">LEVEL</span>
+          <div class="topbar-brand">
+            <div class="topbar-logo" data-app-logo></div>
+            <div>
+              <div style="font-size: 12.5px; opacity: 0.85;">Halo,</div>
+              <h2 id="displayUsername" style="font-size: 21px; font-weight: 800;">User</h2>
+              <span id="displayLevel" class="user-badge">LEVEL</span>
+            </div>
           </div>
           <div class="topbar-actions">
             <button class="icon-btn" onclick="syncAllFromServer(true)">↻ Sync</button>
@@ -513,9 +657,9 @@
           <div class="form-group">
             <label>Level Akses</label>
             <select id="newAccLevel" class="form-control">
-              <option value="1">Level 1 ()</option>
-              <option value="2">Level 2 ()</option>
-              <option value="3">Level 3 ()</option>
+              <option value="1">Level 1</option>
+              <option value="2">Level 2</option>
+              <option value="3">Level 3</option>
             </select>
           </div>
           <button class="btn btn-primary" onclick="submitCreateAccount()">Simpan Akun ke DB_Login</button>
@@ -635,7 +779,7 @@
       <div class="app-shell"><div id="screenWrapper"></div></div>
       <div class="detail-card" id="stdDock">
         <div class="det-name" id="viewName">-</div>
-        <div class="det-label">Detail</div>
+        <div class="det-label">Fungsi Detail</div>
         <div class="det-func" id="viewFunc">-</div>
         <div class="btn-group-3">
           <button class="btn-edit" id="btnEditDock" type="button" onclick="bukaEdit()">Edit</button>
@@ -679,12 +823,13 @@
           <div class="modal-title" id="drawModalTitle" style="margin-bottom:2px;">Preview PDF</div>
           <div id="drawModalMeta" style="font-size:11.5px;color:var(--muted);">-</div>
         </div>
-        <button class="btn btn-outline btn-sm" onclick="closeDrawingModal()">✕</button>
+        <button class="btn btn-outline btn-sm" type="button" onclick="closeDrawingModal()">✕</button>
       </div>
       <iframe id="drawPdfFrame" class="pdf-frame" src="" allow="autoplay"></iframe>
       <div class="btn-row">
-        <a id="drawOpenExternal" href="#" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration:none;">Buka PDF Penuh</a>
-        <button class="btn btn-outline" type="button" onclick="copyDrawingFileId()">Salin File ID</button>
+        <button class="btn btn-primary" type="button" onclick="openDrawingFullScreen()">Buka PDF Penuh</button>
+        <button class="btn btn-success" type="button" onclick="shareDrawingWhatsApp()">Bagikan WA</button>
+        <button class="btn btn-outline" type="button" onclick="closeDrawingModal()">Tutup</button>
       </div>
     </div>
   </div>
@@ -750,17 +895,17 @@
     </div>
   </div>
 
-  <div class="param-modal-bg" id="modalEditParam" onclick="if(event.target===this)closeParamModal('modalEditParam')">
+  <div class="param-modal-bg" id="modalEditParam" onclick="if(event.target===this && !isSaving)closeParamModal('modalEditParam')">
     <div class="param-modal-box">
       <h3 style="margin-bottom:12px; color:#1d4ed8;">Edit Parameter Mesin</h3>
-      <div class="form-group"><label>PARAMETER NAME</label><input type="text" id="editParamName" class="form-control" readonly></div>
+      <div class="form-group"><label>PARAMETER / RECIPE (TERKUNCI)</label><input type="text" id="editParamName" class="form-control" readonly></div>
       <div class="form-group"><label id="labelEditParamVal">NILAI BARU</label><input type="text" id="editParamVal" class="form-control" oninput="clearEditParamWarning()"></div>
-      <div class="form-group"><label>UNIT</label><input type="text" id="editParamUnit" class="form-control" readonly></div>
-      <div class="form-group" id="groupEditParamState" style="display:none;"><label>STATE</label><input type="text" id="editParamState" class="form-control"></div>
+      <div class="form-group"><label>SATUAN (TERKUNCI)</label><input type="text" id="editParamUnit" class="form-control" readonly></div>
+      <div class="form-group" id="groupEditParamState" style="display:none;"><label>STATE BARU (HUSKY)</label><input type="text" id="editParamState" class="form-control" oninput="clearEditParamWarning()"></div>
       <div class="edit-warn" id="editParamWarning"></div>
       <div class="btn-row">
-        <button class="btn btn-outline" type="button" onclick="closeParamModal('modalEditParam')">Batal</button>
-        <button class="btn btn-primary" type="button" onclick="simpanEditParam()">Simpan Update</button>
+        <button class="btn btn-outline" type="button" id="btnBatalEditParam" onclick="closeParamModal('modalEditParam')">Batal</button>
+        <button class="btn btn-primary" type="button" id="btnSimpanParam" onclick="simpanEditParam()">Simpan Update</button>
       </div>
     </div>
   </div>
@@ -773,9 +918,35 @@
     </div>
   </div>
 
+  <div class="save-lock" id="saveLock" aria-hidden="true">
+    <div class="save-lock-card">
+      <div class="spinner"></div>
+      <span>Saving parameter...</span>
+    </div>
+  </div>
+
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwHlTU_BIPYMMYl6bhJsXXfaJ5FkSc4O_pp_k5DhZcTTiN94LYjrSN93k-9Oje47VTL/exec";
     const CACHE_KEY = "kalu_offline_db_v1";
+
+    const KALU_LOGO_SVG = `
+      <svg viewBox="0 0 600 600" role="img" aria-label="Logo KALU PRODUCTION" style="display:block;background:#FBF4E8;font-family:'Fredoka',sans-serif;font-weight:600">
+        <g transform="rotate(0 300 300)"><circle cx="300" cy="90" r="28" fill="#B9432F"></circle><path d="M225 170Q300 90 375 170" fill="none" stroke="#B9432F" stroke-width="22" stroke-linecap="round"></path></g>
+        <g transform="rotate(60 300 300)"><circle cx="300" cy="90" r="28" fill="#F2B93B"></circle><path d="M225 170Q300 90 375 170" fill="none" stroke="#F2B93B" stroke-width="22" stroke-linecap="round"></path></g>
+        <g transform="rotate(120 300 300)"><circle cx="300" cy="90" r="28" fill="#1F2A4D"></circle><path d="M225 170Q300 90 375 170" fill="none" stroke="#1F2A4D" stroke-width="22" stroke-linecap="round"></path></g>
+        <g transform="rotate(180 300 300)"><circle cx="300" cy="90" r="28" fill="#B9432F"></circle><path d="M225 170Q300 90 375 170" fill="none" stroke="#B9432F" stroke-width="22" stroke-linecap="round"></path></g>
+        <g transform="rotate(240 300 300)"><circle cx="300" cy="90" r="28" fill="#F2B93B"></circle><path d="M225 170Q300 90 375 170" fill="none" stroke="#F2B93B" stroke-width="22" stroke-linecap="round"></path></g>
+        <g transform="rotate(300 300 300)"><circle cx="300" cy="90" r="28" fill="#1F2A4D"></circle><path d="M225 170Q300 90 375 170" fill="none" stroke="#1F2A4D" stroke-width="22" stroke-linecap="round"></path></g>
+        <text x="300" y="312" text-anchor="middle" font-size="72" fill="#1F2A4D" letter-spacing="0">KALU</text>
+        <text x="300" y="348" text-anchor="middle" font-size="23" fill="#B9432F" letter-spacing="3">PRODUCTION</text>
+      </svg>
+    `;
+
+    function applyAppLogo() {
+      document.querySelectorAll('[data-app-logo]').forEach(el => {
+        el.innerHTML = KALU_LOGO_SVG;
+      });
+    }
 
     let currentUser = null;
     let accountListCache = [];
@@ -796,7 +967,9 @@
     let usageCatFilter = 'ALL';
     let selectedItem = null;
     let selectedMachine = null;
+    let activeDrawing = null;
     let activeDrawingFileId = '';
+    let activeDrawingUrl = '';
 
     function safeJsonParse(raw) {
       if (!raw) return null;
@@ -920,6 +1093,7 @@
     };
 
     window.addEventListener('DOMContentLoaded', function() {
+      applyAppLogo();
       try { history.pushState({ kaluGuard: true }, ''); } catch (_) {}
     });
 
@@ -929,6 +1103,7 @@
     });
 
     window.onload = function() {
+      applyAppLogo();
       localStorage.removeItem('kalu_active_user');
       currentUser = null;
 
@@ -970,12 +1145,17 @@
       syncNavBridge();
     }
     function closeParamModal(id) {
+      if (id === 'modalEditParam' && isSaving) return;
       document.getElementById(id).classList.remove('active');
+      if (id === 'modalEditParam') clearEditParamWarning();
+      if (id === 'modalHistParam') { clearTimeout(histParamTimer); histParamTimer = null; }
       syncNavBridge();
     }
 
-    async function callApi(payload, loadingMsg = "Menyimpan ke spreadsheet...") {
-      setDebug(''); showLoader(loadingMsg);
+    async function callApi(payload, loadingMsg = "Menyimpan ke spreadsheet...", opts = {}) {
+      const silentLoader = Boolean(opts.silentLoader);
+      setDebug('');
+      if (!silentLoader) showLoader(loadingMsg);
       try {
         const res = await fetch(SCRIPT_URL, {
           method: 'POST', cache: 'no-store', redirect: 'follow',
@@ -983,7 +1163,7 @@
           body: JSON.stringify(payload)
         });
         const text = await res.text();
-        hideLoader();
+        if (!silentLoader) hideLoader();
         try {
           const data = JSON.parse(text);
           if (data && data.data && data.data.sync) saveOfflineDb(data.data.sync);
@@ -994,7 +1174,8 @@
           return null;
         }
       } catch (err) {
-        hideLoader(); setDebug("Fetch error: " + err.message);
+        if (!silentLoader) hideLoader();
+        setDebug("Fetch error: " + err.message);
         showToast("Gagal koneksi: " + err.message, "error");
         return null;
       }
@@ -1065,6 +1246,7 @@
     }
 
     function showHomeScreen() {
+      applyAppLogo();
       hideAllScreens();
       document.getElementById('homeScreen').classList.remove('hidden');
       document.getElementById('displayUsername').innerText = currentUser.username;
@@ -1094,9 +1276,7 @@
       }
       btnDelete.classList.toggle('hidden', lvlNum !== 3);
       if (accSub) {
-        accSub.innerText = lvlNum === 3
-          ? "Kelola Akun Anda"
-          : "Ubah username & password Anda";
+        accSub.innerText = lvlNum === 3 ? "Kelola Akun Anda" : "Ubah username & password Anda";
       }
     }
 
@@ -1138,12 +1318,20 @@
       syncNavBridge();
     }
 
-    /* ==================== DRAWING MENU ==================== */
     function closeDrawingModal() {
       const m = document.getElementById('modalDrawingPreview');
       if (m) m.classList.remove('active');
       const f = document.getElementById('drawPdfFrame');
-      if (f) f.src = '';
+      if (f) {
+        try { f.contentWindow.location.replace('about:blank'); } catch (_) {}
+        f.src = 'about:blank';
+      }
+      activeDrawing = null;
+      activeDrawingFileId = '';
+      activeDrawingUrl = '';
+      if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
+        window.AppInventor.setWebViewString('PDF_CLOSE');
+      }
       syncNavBridge();
     }
 
@@ -1218,25 +1406,59 @@
       const previewUrl = fileId
         ? `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/preview`
         : (item.link_preview || '');
+      const fullUrl = item.link_preview || previewUrl || '';
 
+      activeDrawing = item;
       activeDrawingFileId = fileId;
+      activeDrawingUrl = fullUrl;
+
       document.getElementById('drawModalTitle').innerText = item.nama_drawing || 'Drawing PDF';
       document.getElementById('drawModalMeta').innerText = `${item.nama_mesin} • Station: ${item.station}`;
       document.getElementById('drawPdfFrame').src = previewUrl;
-      document.getElementById('drawOpenExternal').href = item.link_preview || previewUrl || '#';
       document.getElementById('modalDrawingPreview').classList.add('active');
       syncNavBridge();
     }
 
-    function copyDrawingFileId() {
-      if (!activeDrawingFileId) return showToast('File ID kosong', 'error');
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(activeDrawingFileId);
+    function openDrawingFullScreen() {
+      const targetUrl = activeDrawingUrl || (activeDrawingFileId ? `https://drive.google.com/file/d/${encodeURIComponent(activeDrawingFileId)}/preview` : '');
+      if (!targetUrl) return showToast('Link PDF tidak tersedia', 'error');
+
+      // Tutup modal iframe di WebView utama agar tidak menelan Back
+      const m = document.getElementById('modalDrawingPreview');
+      if (m) m.classList.remove('active');
+      const f = document.getElementById('drawPdfFrame');
+      if (f) {
+        try { f.contentWindow.location.replace('about:blank'); } catch (_) {}
+        f.src = 'about:blank';
       }
-      showToast('File ID disalin: ' + activeDrawingFileId, 'success');
+
+      if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
+        window.AppInventor.setWebViewString('PDF_OPEN:' + targetUrl);
+      } else {
+        window.open(targetUrl, '_blank', 'noopener');
+      }
+      syncNavBridge();
     }
 
-    /* ==================== USAGE / ACCOUNT / INVENTORY / HISTORY / PARAMETER ==================== */
+    function shareDrawingWhatsApp() {
+      const title = activeDrawing?.nama_drawing || document.getElementById('drawModalTitle')?.innerText || 'Drawing PDF';
+      const mesin = activeDrawing?.nama_mesin || '-';
+      const station = activeDrawing?.station || '-';
+      const link = activeDrawingUrl || (activeDrawingFileId ? `https://drive.google.com/file/d/${encodeURIComponent(activeDrawingFileId)}/view` : '');
+      const text = `📐 *Drawing Part - KALU*\n• Nama: ${title}\n• Mesin: ${mesin}\n• Station: ${station}${link ? `\n• Link: ${link}` : ''}`;
+
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+      if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
+        window.AppInventor.setWebViewString('SHARE_WA:' + encodeURIComponent(text));
+        return;
+      }
+      if (navigator.share) {
+        navigator.share({ title, text, url: link || undefined }).catch(() => window.open(waUrl, '_blank', 'noopener'));
+      } else {
+        window.open(waUrl, '_blank', 'noopener');
+      }
+    }
+
     function computeLocalUsageAnalytics(days) {
       const catalogMap = {};
       ['Electric', 'Mechanic', 'Pneumatic'].forEach(cat => {
@@ -1470,15 +1692,11 @@
       document.getElementById('newJenisBox').classList.add('hidden');
       if (!kategori) {
         sel.innerHTML = '<option value="">-- Pilih Kategori Dulu --</option>';
-        sel.disabled = true;
-        btn.disabled = true;
-        return;
+        sel.disabled = true; btn.disabled = true; return;
       }
       const list = (offlineDb.jenis && offlineDb.jenis[kategori]) || [];
-      sel.disabled = false;
-      btn.disabled = false;
-      sel.innerHTML = '<option value="">-- Pilih Jenis Barang --</option>' +
-        list.map(j => `<option value="${escHtml(j)}">${escHtml(j)}</option>`).join('');
+      sel.disabled = false; btn.disabled = false;
+      sel.innerHTML = '<option value="">-- Pilih Jenis Barang --</option>' + list.map(j => `<option value="${escHtml(j)}">${escHtml(j)}</option>`).join('');
       if (selectedValue) {
         const match = Array.from(sel.options).find(o => o.value.toLowerCase() === String(selectedValue).toLowerCase());
         if (match) sel.value = match.value;
@@ -1500,11 +1718,8 @@
       if (res && res.status === 'success') {
         showToast(res.message, "success");
         document.getElementById('ijJenisBaruInput').value = '';
-        const finalVal = (res.data && res.data.jenis) || jenisBaru;
-        onKategoriJenisChange(finalVal);
-      } else if (res) {
-        showToast(res.message, "error");
-      }
+        onKategoriJenisChange((res.data && res.data.jenis) || jenisBaru);
+      } else if (res) showToast(res.message, "error");
     }
 
     function toggleMinStockInput() {
@@ -1641,6 +1856,7 @@
       if (m && clean.includes('drive.google.com')) return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w600`;
       return clean;
     }
+
     function renderMachineListFromCache() {
       const el = document.getElementById('machineGrid');
       if (!el) return;
@@ -1659,7 +1875,9 @@
         return `<div class="machine-card" onclick="onMachineCardClick(${idx})"><div class="machine-thumb-wrap">${imgSrc ? `<img class="machine-thumb" src="${imgSrc}" alt="${escHtml(m.nama_mesin)}" loading="lazy" onerror="this.outerHTML='<div class=\\'machine-fallback\\'>⚙️</div>'">` : `<div class="machine-fallback">⚙️</div>`}</div><div class="machine-name">${escHtml(m.nama_mesin)}</div></div>`;
       }).join('');
     }
+
     function resolveMachineParamRows(machine) {
+      if (!machine) return [];
       const map = offlineDb.parametersByMachine || {};
       const candidates = [machine.keyword_script, machine.id_mesin, machine.nama_mesin]
         .map(v => String(v || '').trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, ''))
@@ -1667,6 +1885,7 @@
       for (const k of candidates) { if (Array.isArray(map[k]) && map[k].length) return map[k]; }
       return [];
     }
+
     function onMachineCardClick(idx) {
       const q = (document.getElementById('searchMachine')?.value || '').trim().toLowerCase();
       const list = (offlineDb.machines || []).filter(m => (m.nama_mesin || '').toLowerCase().includes(q));
@@ -1676,10 +1895,13 @@
       document.getElementById('paramDetailScreen').classList.remove('hidden');
       const keyLabel = selectedMachine.keyword_script || selectedMachine.nama_mesin;
       document.getElementById('paramScreenTitle').innerText = selectedMachine.nama_mesin;
+      selectedRowIndex = null;
       renderData({ mesin: keyLabel, rows: resolveMachineParamRows(selectedMachine) });
       syncNavBridge();
     }
+
     function backToMachineList() {
+      if (isSaving) return;
       hideAllScreens();
       document.getElementById('parameterScreen').classList.remove('hidden');
       renderMachineListFromCache();
@@ -1689,10 +1911,12 @@
     let isWittmann = false, isArburg = false, isAssy2 = false, is8000 = false, isFallback8000 = true;
     let isCoating = false, isHusky = false, isDigiforceOnly = false, isAssy1 = false;
     let targetMesin = "", dataSheet = [], filteredData = [], selectedRowIndex = null, activeMode = "ALL";
+    let saveParamTimer = null, histParamTimer = null, isSaving = false;
 
     const escHtml = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
     const normMesin = s => String(s || "").trim().toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_+|_+$/g,"");
     const isOnValue = v => ["on","1","true","aktif","yes"].includes(String(v ?? "").trim().toLowerCase());
+    const isOffValue = v => ["off","0","false","nonaktif","no"].includes(String(v ?? "").trim().toLowerCase());
     const isRedMaterialMode = () => (isDigiforceOnly || isAssy1) && !isFallback8000 && !is8000 && !isAssy2 && !isHusky && !isCoating && !isArburg && !isWittmann;
 
     function getRowKind(item) {
@@ -1704,53 +1928,102 @@
       if (explicit === "sub-header" || explicit === "subheader" || ["sub-header","sub_header","subheader"].includes(cVal) || bVal === "sub-header") return "subheader";
       return "normal";
     }
-    const getSatuan = item => item ? String(item.Satuan ?? item.Kolom_H ?? item.Unit ?? "").trim() : "";
+    const getSatuan = item => item ? String(item.Satuan ?? item.Kolom_H ?? item.Kolom_E ?? item.Unit ?? "").trim() : "";
     const getState = item => item ? String(item.State ?? item.Kolom_I ?? "").trim() : "";
-    const hasFlagK = item => item && getRowKind(item) === "normal" && String(item.Kolom_K ?? item.Flag_Material ?? "").trim().toLowerCase() === "flag";
+    const isEditableRow = item => Boolean(item) && getRowKind(item) === "normal";
+    const hasFlagK = item => item && getRowKind(item) === "normal" && String(item.Kolom_K ?? item.Flag_Material ?? item.Flag ?? "").trim().toLowerCase() === "flag";
+    const countFlagged = () => dataSheet.filter(x => hasFlagK(x)).length;
     const getEffectiveMode = () => isDigiforceOnly ? (activeMode === "ABS" ? "ABS" : "PP") : activeMode;
     const getTargetColForMode = mode => mode === "ABS" ? "J" : "C";
     function getValByMode(item, mode) {
       if (!item) return "";
       return getTargetColForMode(mode) === "J"
-        ? String(item.Isi_Parameter_ABS ?? item.Kolom_J ?? item.Isi_Parameter ?? "").trim()
+        ? String(item.Isi_Parameter_ABS ?? item.Kolom_J ?? item.val_abs ?? item.Isi_Parameter ?? "").trim()
         : String(item.Isi_Parameter_PP ?? item.Isi_Parameter ?? item.Kolom_C ?? "").trim();
     }
+    function hasAbsValue(item) {
+      if (!item) return false;
+      return [item.Isi_Parameter_ABS, item.Kolom_J, item.val_abs].some(v => v !== undefined && v !== null && String(v).trim() !== "");
+    }
     function isVariantDiff(item) {
-      if (!item || getRowKind(item) !== "normal") return false;
-      const pp = String(item.Isi_Parameter_PP ?? item.Isi_Parameter ?? "").trim();
-      const abs = String(item.Isi_Parameter_ABS ?? item.Kolom_J ?? "").trim();
+      if (!item || getRowKind(item) !== "normal" || !hasAbsValue(item)) return false;
+      const pp = String(item.Isi_Parameter_PP ?? item.Isi_Parameter ?? item.Kolom_C ?? "").trim();
+      const abs = String(item.Isi_Parameter_ABS ?? item.Kolom_J ?? item.val_abs ?? "").trim();
       return Boolean(pp && abs && pp !== abs);
     }
-    function setMode(m) { activeMode = isDigiforceOnly ? (m === "ABS" ? "ABS" : "PP") : (["PP","ABS"].includes(m) ? m : "ALL"); initFrame(); }
-    function getBaseList() { return (!isRedMaterialMode() || isDigiforceOnly || activeMode === "ALL") ? [...dataSheet] : dataSheet.filter(x => getRowKind(x) !== "normal" || hasFlagK(x)); }
+    function setMode(m) {
+      if (isSaving) return;
+      activeMode = isDigiforceOnly ? (m === "ABS" ? "ABS" : "PP") : (["PP","ABS"].includes(m) ? m : "ALL");
+      initFrame();
+    }
+    function setSaveLock(active) {
+      isSaving = Boolean(active);
+      const lock = document.getElementById("saveLock");
+      if (lock) { lock.classList.toggle("active", isSaving); lock.setAttribute("aria-hidden", isSaving ? "false" : "true"); }
+      const inp = document.getElementById("editParamVal");
+      const inpState = document.getElementById("editParamState");
+      const btnSimpan = document.getElementById("btnSimpanParam");
+      const btnBatal = document.getElementById("btnBatalEditParam");
+      if (inp) inp.disabled = isSaving;
+      if (inpState) inpState.disabled = isSaving;
+      if (btnBatal) btnBatal.disabled = isSaving;
+      if (btnSimpan) { btnSimpan.disabled = isSaving; btnSimpan.innerText = isSaving ? "Menyimpan..." : "Simpan Update"; }
+    }
+    function getBaseList() {
+      if (!isRedMaterialMode() || isDigiforceOnly || activeMode === "ALL") return [...dataSheet];
+      return dataSheet.filter(x => getRowKind(x) !== "normal" || hasFlagK(x));
+    }
     function computeFilteredData(q) {
       const base = getBaseList();
       if (!q) return base;
-      return base.filter(x => String(x.Nama_Recipe ?? "").toLowerCase().includes(q) || String(x.Isi_Parameter ?? "").toLowerCase().includes(q) || String(x.Kolom_J ?? "").toLowerCase().includes(q) || String(x.Fungsi_Detail ?? "").toLowerCase().includes(q) || getSatuan(x).toLowerCase().includes(q));
+      return base.filter(x =>
+        String(x.Nama_Recipe ?? "").toLowerCase().includes(q) ||
+        String(x.Isi_Parameter ?? "").toLowerCase().includes(q) ||
+        String(x.Kolom_J ?? "").toLowerCase().includes(q) ||
+        String(x.Fungsi_Detail ?? "").toLowerCase().includes(q) ||
+        getSatuan(x).toLowerCase().includes(q) ||
+        getState(x).toLowerCase().includes(q)
+      );
     }
 
-    function renderData(obj) {
-      isWittmann = isArburg = isAssy2 = is8000 = isDigiforceOnly = isAssy1 = false; isFallback8000 = true;
-      targetMesin = String(obj.mesin || "MESIN").trim();
-      const mNorm = normMesin(targetMesin);
-      isWittmann = mNorm.includes("WITTMAN");
-      isArburg = !isWittmann && (mNorm.includes("ARBURG") || mNorm.includes("MOLDING"));
-      isCoating = !isWittmann && !isArburg && mNorm.includes("COATING");
-      isHusky = !isWittmann && !isArburg && !isCoating && mNorm.includes("HUSKY");
-      isAssy2 = !isWittmann && !isArburg && !isCoating && !isHusky && (mNorm.includes("ASSEMBLY_2") || mNorm.endsWith("ASSY_2"));
-      is8000 = !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && mNorm.includes("8000");
-      isAssy1 = !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && !is8000 && (mNorm.includes("ASSEMBLY_1") || mNorm.endsWith("ASSY_1"));
-      isDigiforceOnly = !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && !is8000 && !isAssy1 && mNorm.includes("DIGIFORCE");
-      isFallback8000 = !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && !is8000 && !isAssy1 && !isDigiforceOnly;
-      activeMode = isDigiforceOnly ? (activeMode === "ABS" ? "ABS" : "PP") : (isRedMaterialMode() ? activeMode : "ALL");
+    function renderData(rawJson) {
+      try {
+        const obj = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson;
+        if (!obj || !Array.isArray(obj.rows)) return;
 
-      dataSheet = Array.isArray(obj.rows) ? obj.rows : [];
-      filteredData = computeFilteredData("");
-      selectedRowIndex = dataSheet.length ? dataSheet[0].rowIndex : null;
+        isWittmann = isArburg = isAssy2 = is8000 = isDigiforceOnly = isAssy1 = false;
+        isFallback8000 = true;
+        targetMesin = String(obj.mesin || "MESIN").trim();
+        const mNorm = normMesin(targetMesin);
 
-      const screen = document.getElementById("paramDetailScreen");
-      screen.className = "mode-" + (isArburg ? "arburg" : isCoating ? "coating" : isHusky ? "husky" : isAssy2 ? "assy2" : isRedMaterialMode() ? "digiforce" : "8000");
-      initFrame();
+        isWittmann = mNorm.includes("WITTMAN");
+        isArburg = !isWittmann && (mNorm.includes("ARBURG") || mNorm.includes("MOLDING"));
+        isCoating = !isWittmann && !isArburg && mNorm.includes("COATING");
+        isHusky = !isWittmann && !isArburg && !isCoating && mNorm.includes("HUSKY");
+        isAssy2 = !isWittmann && !isArburg && !isCoating && !isHusky && (mNorm.includes("ASSEMBLY_2") || mNorm.endsWith("ASSY_2"));
+        is8000 = !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && mNorm.includes("8000");
+        isAssy1 = !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && !is8000 && (mNorm === "KALU_ASSEMBLY_1" || mNorm.includes("KALU_ASSEMBLY_1") || mNorm.endsWith("ASSY_1"));
+        isDigiforceOnly = !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && !is8000 && !isAssy1 && mNorm.includes("DIGIFORCE");
+        isFallback8000 = !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && !is8000 && !isAssy1 && !isDigiforceOnly;
+
+        if (isDigiforceOnly && activeMode === "ALL") activeMode = "PP";
+        else if (!isRedMaterialMode()) activeMode = "ALL";
+
+        dataSheet = obj.rows;
+        const q = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
+        filteredData = computeFilteredData(q);
+        if (selectedRowIndex == null || !dataSheet.some(x => x.rowIndex === selectedRowIndex)) {
+          selectedRowIndex = dataSheet.length > 0 ? dataSheet[0].rowIndex : null;
+        }
+
+        const screen = document.getElementById("paramDetailScreen");
+        screen.classList.remove("mode-arburg", "mode-coating", "mode-husky", "mode-assy2", "mode-digiforce", "mode-8000");
+        screen.classList.add("mode-" + (isArburg ? "arburg" : isCoating ? "coating" : isHusky ? "husky" : isAssy2 ? "assy2" : isRedMaterialMode() ? "digiforce" : "8000"));
+        document.getElementById("stdDock").style.display = "block";
+        initFrame();
+      } catch (e) {
+        document.getElementById("screenWrapper").innerHTML = "<div style='padding:15px;background:#fff;color:red;'>Error JSON: " + escHtml(e.message) + "</div>";
+      }
     }
 
     function initFrame() {
@@ -1758,14 +2031,19 @@
       const prevQ = (document.getElementById("searchInput")?.value) || "";
       if (!dataSheet.length) {
         wrap.innerHTML = `<div class="hmi-frame"><div class="machine-header"><span class="machine-title">${escHtml(targetMesin)}</span><span class="badge-count">0 Param</span></div><div class="empty-state" style="background:#fff;">Belum ada data di DB_Parameter_Master untuk mesin ini.</div></div>`;
-        updateDetail(); return;
+        updateDetail();
+        return;
       }
-      if (isWittmann) wrap.innerHTML = `<div class="npp-frame"><div class="npp-header"><div class="npp-tab">${escHtml(targetMesin)}</div><span class="badge-count">${dataSheet.length} Data</span></div><div class="npp-search"><input type="text" id="searchInput" placeholder="Cari parameter..." oninput="filterData()"></div><div class="npp-body" id="listContainer"></div></div>`;
-      else if (isArburg) wrap.innerHTML = `<div class="arb-box"><div class="arb-header"><span>${escHtml(targetMesin)}</span><span style="color:#fde047;">${dataSheet.length} Param</span></div><div class="arb-search"><input type="text" id="searchInput" placeholder="Cari parameter..." oninput="filterData()"></div><div class="arb-list" id="listContainer"></div></div>`;
-      else if (isCoating) wrap.innerHTML = `<div class="coat-frame"><div class="coat-header"><span>${escHtml(targetMesin)}</span><span class="badge-count">${dataSheet.length} Item</span></div><div class="coat-search"><input type="text" id="searchInput" placeholder="Cari parameter..." oninput="filterData()"></div><div class="coat-list" id="listContainer"></div></div>`;
-      else if (isHusky) wrap.innerHTML = `<div class="husky-frame"><div class="husky-header"><span>${escHtml(targetMesin)}</span><span class="badge-count">${dataSheet.length} Param</span></div><div class="husky-search"><input type="text" id="searchInput" placeholder="Cari parameter..." oninput="filterData()"></div><div class="husky-list" id="listContainer"></div></div>`;
-      else {
-        const isRed = isRedMaterialMode(), cAll = dataSheet.filter(x => getRowKind(x) === "normal").length, cFlag = dataSheet.filter(x => hasFlagK(x)).length;
+      if (isWittmann) {
+        wrap.innerHTML = `<div class="npp-frame"><div class="npp-header"><div class="npp-tab">${escHtml(targetMesin)}</div><span class="badge-count">${dataSheet.length} Data</span></div><div class="npp-search"><input type="text" id="searchInput" placeholder="Cari parameter / baris..." oninput="filterData()"></div><div class="npp-body" id="listContainer"></div></div>`;
+      } else if (isArburg) {
+        wrap.innerHTML = `<div class="arb-box"><div class="arb-header"><span>${escHtml(targetMesin)}</span><span style="color:#fde047;">${dataSheet.length} Param</span></div><div class="arb-search"><input type="text" id="searchInput" placeholder="Cari parameter..." oninput="filterData()"></div><div class="arb-list" id="listContainer"></div></div>`;
+      } else if (isCoating) {
+        wrap.innerHTML = `<div class="coat-frame"><div class="coat-header"><span class="coat-title">${escHtml(targetMesin)}</span><span class="badge-count">${dataSheet.length} Item</span></div><div class="coat-search"><input type="text" id="searchInput" placeholder="Cari parameter, value, atau satuan..." oninput="filterData()"></div><div class="coat-list" id="listContainer"></div></div>`;
+      } else if (isHusky) {
+        wrap.innerHTML = `<div class="husky-frame"><div class="husky-header"><span class="husky-title">${escHtml(targetMesin)}</span><span class="badge-count">${dataSheet.length} Param</span></div><div class="husky-search"><input type="text" id="searchInput" placeholder="Cari parameter, value, state, atau detail..." oninput="filterData()"></div><div class="husky-list" id="listContainer"></div></div>`;
+      } else {
+        const isRed = isRedMaterialMode(), cAll = dataSheet.filter(x => getRowKind(x) === "normal").length, cFlag = countFlagged();
         let varBar = '';
         if (isRed && isDigiforceOnly) {
           const eff = getEffectiveMode();
@@ -1773,66 +2051,153 @@
         } else if (isRed && isAssy1) {
           varBar = `<div class="variant-bar"><span class="variant-label">FLAG (K):</span><button type="button" class="var-pill ${activeMode==="ALL"?"active":""}" onclick="setMode('ALL')">All (${cAll})</button><button type="button" class="var-pill ${activeMode==="PP"?"active":""}" onclick="setMode('PP')">PP (${cFlag})</button><button type="button" class="var-pill ${activeMode==="ABS"?"active":""}" onclick="setMode('ABS')">ABS (${cFlag})</button></div>`;
         }
-        wrap.innerHTML = `<div class="hmi-frame"><div class="machine-header"><span class="machine-title">${escHtml(targetMesin)}</span><span class="badge-count">${dataSheet.length} Param</span></div><div class="search-bar"><input type="text" id="searchInput" placeholder="Cari parameter..." oninput="filterData()"></div>${varBar}<div class="table-header"><div>PARAMETER</div><div>VALUE</div><div>UNIT</div></div><div class="param-container" id="listContainer"></div></div>`;
+        const hdrBadge = (isRed && isAssy1 && activeMode !== "ALL") ? (filteredData.filter(x => getRowKind(x) === "normal").length + ' / ' + cAll + ' Param') : (dataSheet.length + ' Param');
+        wrap.innerHTML = `<div class="hmi-frame"><div class="machine-header"><span class="machine-title">${escHtml(targetMesin)}</span><span class="badge-count">${hdrBadge}</span></div><div class="search-bar"><input type="text" id="searchInput" placeholder="Cari parameter..." oninput="filterData()"></div>${varBar}<div class="table-header"><div>PARAMETER</div><div>VALUE</div><div>UNIT</div></div><div class="param-container" id="listContainer"></div></div>`;
       }
       const inp = document.getElementById("searchInput");
       if (inp && prevQ) inp.value = prevQ;
       filteredData = computeFilteredData(prevQ.trim().toLowerCase());
       renderList();
     }
-    function filterData() { filteredData = computeFilteredData((document.getElementById("searchInput")?.value || "").trim().toLowerCase()); renderList(); }
+
+    function filterData() {
+      filteredData = computeFilteredData((document.getElementById("searchInput")?.value || "").trim().toLowerCase());
+      renderList();
+    }
+
+    function highlightCode(text) {
+      return escHtml(text)
+        .replace(/ (IF|ELSE|ENDIF|JMP|CALL|SUBR|RET|WAIT|AND) /g, '<span class="kw-blue">$1</span>')
+        .replace(/( [XYZC]:|\*[XYZC]:|R3D|VMAX|TIME|PERMIT IMM:|FG_VAC)/g, '<span class="kw-purple">$1</span>');
+    }
 
     function renderList() {
       const c = document.getElementById("listContainer");
       if (!c) return;
       c.innerHTML = "";
-      if (!filteredData.length) { c.innerHTML = "<div style='padding:15px;background:#fff;'>Data tidak ditemukan.</div>"; updateDetail(); return; }
+      if (!filteredData.length) {
+        c.innerHTML = `<div style='padding:15px;background:${(isArburg || is8000 || isFallback8000) ? "#1e293b;color:#f8fafc" : "#fff;color:#0f172a"};'>Data tidak ditemukan.</div>`;
+        updateDetail();
+        return;
+      }
+
       filteredData.forEach(item => {
-        const isSel = item.rowIndex === selectedRowIndex, kind = getRowKind(item), recipeTxt = String(item.Nama_Recipe ?? "");
+        const isSel = item.rowIndex === selectedRowIndex;
+        const kind = getRowKind(item);
+        const recipeTxt = String(item.Nama_Recipe ?? "");
         const row = document.createElement("div");
+
         if (isArburg) {
-          row.className = "arb-item" + (kind==="header"?" is-header":kind==="subheader"?" is-subheader":"") + (isSel?" selected":"");
-          row.innerHTML = kind !== "normal" ? `<span class="lbl">${escHtml(recipeTxt)}</span>` : `<span class="lbl">${escHtml(recipeTxt)}</span><span class="val">${escHtml(item.Isi_Parameter || "-")} ${escHtml(getSatuan(item))}</span>`;
+          if (kind === "header") {
+            row.className = "arb-item is-header" + (isSel ? " selected" : "");
+            row.innerHTML = `<span class="lbl">${escHtml(recipeTxt)}</span><span class="badge-hdr">Header</span>`;
+          } else if (kind === "subheader") {
+            row.className = "arb-item is-subheader" + (isSel ? " selected" : "");
+            row.innerHTML = `<span class="lbl">${escHtml(recipeTxt)}</span><span class="badge-sub">Sub-Header</span>`;
+          } else {
+            const unitTxt = getSatuan(item);
+            row.className = "arb-item" + (isSel ? " selected" : "");
+            row.innerHTML = `<span class="lbl">${escHtml(recipeTxt)}</span><span class="val-wrap"><span class="val">${escHtml(item.Isi_Parameter || "-")}</span>${unitTxt ? `<span class="unit">${escHtml(unitTxt)}</span>` : ""}</span>`;
+          }
         } else if (isHusky) {
-          row.className = "husky-card" + (isSel?" selected":"");
-          row.innerHTML = `<div class="husky-top"><div class="husky-param">${escHtml(recipeTxt)}</div><div><span class="husky-val ${isOnValue(item.Isi_Parameter)?"is-on":""}">${escHtml(item.Isi_Parameter || "-")} ${escHtml(getSatuan(item))}</span>${getState(item)?`<span class="husky-state">State: ${escHtml(getState(item))}</span>`:""}</div></div>`;
+          const valTxt = String(item.Isi_Parameter ?? "").trim();
+          const unitTxt = getSatuan(item);
+          const stateTxt = getState(item);
+          const detailTxt = String(item.Fungsi_Detail ?? "").trim();
+          const valCls = isOnValue(valTxt) ? "husky-val is-on" : (isOffValue(valTxt) ? "husky-val is-off" : "husky-val");
+          row.className = "husky-card" + (isSel ? " selected" : "");
+          row.innerHTML = `<div class="husky-top"><div class="husky-param">${escHtml(recipeTxt)}</div><div class="husky-badges"><span class="${valCls}">${escHtml((valTxt || "-") + (unitTxt ? " " + unitTxt : ""))}</span>${stateTxt ? `<span class="husky-state">State: ${escHtml(stateTxt)}</span>` : ""}</div></div>${detailTxt ? `<div class="husky-detail">${escHtml(detailTxt)}</div>` : ""}`;
         } else if (isCoating) {
-          row.className = "coat-card" + (isSel?" selected":"");
-          row.innerHTML = `<div><b>${escHtml(recipeTxt)}</b> : <span class="coat-val ${isOnValue(item.Isi_Parameter)?"is-on":""}">${escHtml(item.Isi_Parameter || "-")} ${escHtml(getSatuan(item))}</span></div>`;
+          const valTxt = String(item.Isi_Parameter ?? "").trim();
+          const unitTxt = getSatuan(item);
+          const funcTxt = String(item.Fungsi_Detail ?? "").trim();
+          if (kind === "header" || kind === "subheader") {
+            row.className = "coat-card " + (kind === "header" ? "is-header" : "is-subheader") + (isSel ? " selected" : "");
+            row.innerHTML = `<div class="coat-top"><div class="coat-param">${escHtml(recipeTxt)}</div><span class="coat-tag">${kind === "header" ? "Header" : "Sub-Header"}</span></div>`;
+          } else {
+            const valCls = isOnValue(valTxt) ? "coat-val is-on" : (isOffValue(valTxt) ? "coat-val is-off" : "coat-val");
+            row.className = "coat-card" + (isSel ? " selected" : "");
+            row.innerHTML = `<div class="coat-top"><div class="coat-param">${escHtml(recipeTxt)} <span style="color:#64748b;font-weight:600;">:</span> <span class="${valCls}">${escHtml((valTxt || "-") + (unitTxt ? " " + unitTxt : ""))}</span></div></div>${funcTxt ? `<div class="coat-subline"><span>${escHtml(funcTxt)}</span></div>` : ""}`;
+          }
         } else if (isWittmann) {
-          row.className = "npp-row" + (isSel?" selected":"");
-          row.innerHTML = `<div class="npp-gutter">${escHtml(item.rowIndex)}</div><div class="npp-code"><span>${escHtml(recipeTxt)}</span><span class="kw-val">${escHtml(item.Isi_Parameter || "-")} ${escHtml(getSatuan(item))}</span></div>`;
+          const m = recipeTxt.match(/^(\d{3,4})(?:\s+(.*))?$/);
+          const lineNum = m ? m[1] : (recipeTxt || "•");
+          const rawCode = (m && m[2]) ? m[2].trim() : "";
+          let valTxt = (item.Isi_Parameter !== undefined && String(item.Isi_Parameter).trim() !== "") ? String(item.Isi_Parameter).trim() : "";
+          const unitTxt = getSatuan(item);
+          let codeTxt = rawCode;
+          if (!codeTxt && valTxt) {
+            const eqMatch = valTxt.match(/^([^=]+?=)\s*(.+)$/);
+            if (eqMatch) { codeTxt = eqMatch[1].trim(); valTxt = eqMatch[2].trim(); }
+            else {
+              const colonMatch = valTxt.match(/^([A-Z0-9_\- ]+:)\s*(.+)$/i);
+              if (colonMatch && colonMatch[1].length <= 28) { codeTxt = colonMatch[1].trim(); valTxt = colonMatch[2].trim(); }
+              else { codeTxt = valTxt; valTxt = ""; }
+            }
+          }
+          row.className = "npp-row" + (isSel ? " selected" : "");
+          row.innerHTML = `<div class="npp-gutter">${escHtml(lineNum)}</div><div class="npp-code">${codeTxt ? `<span>${highlightCode(codeTxt)}</span>` : ""}${valTxt ? `<span class="kw-val">${escHtml(valTxt + (unitTxt ? " " + unitTxt : ""))}</span>` : ""}</div>`;
         } else {
-          const isRed = isRedMaterialMode(), eff = getEffectiveMode(), valTxt = isRed ? getValByMode(item, eff) : String(item.Isi_Parameter ?? "").trim();
-          if (kind !== "normal") { row.className = `param-row is-${kind}` + (isSel?" selected":""); row.innerHTML = `<div class="cell-name">${escHtml(recipeTxt)}</div><div class="cell-val">${kind}</div>`; }
-          else {
-            row.className = "param-row" + ((isAssy2||is8000||isFallback8000)&&isOnValue(valTxt)?" is-on":"") + (isSel?" selected":"");
-            row.innerHTML = `<div class="cell-name">${escHtml(recipeTxt)}${isRed&&isVariantDiff(item)?`<span class="var-diff">beda</span>`:""}</div><div class="cell-val">${escHtml(valTxt || "-")}</div><div class="cell-unit">${escHtml(getSatuan(item) || "-")}</div>`;
+          const isRed = isRedMaterialMode(), eff = getEffectiveMode(), valTxt = isRed ? getValByMode(item, eff) : String(item.Isi_Parameter ?? "").trim(), unitTxt = getSatuan(item);
+          if (kind === "header") {
+            row.className = "param-row is-header" + (isSel ? " selected" : "");
+            row.innerHTML = `<div class="cell-name">${escHtml(recipeTxt)}</div><div class="cell-val">Header</div>`;
+          } else if (kind === "subheader") {
+            row.className = "param-row is-subheader" + (isSel ? " selected" : "");
+            row.innerHTML = `<div class="cell-name">${escHtml(recipeTxt)}</div><div class="cell-val">Sub-Header</div>`;
+          } else {
+            const onCls = ((isAssy2 || is8000 || isFallback8000) && isOnValue(valTxt)) ? " is-on" : "";
+            const diffBadge = (isRed && isVariantDiff(item)) ? '<span class="var-diff">beda</span>' : '';
+            row.className = "param-row" + onCls + (isSel ? " selected" : "");
+            row.innerHTML = `<div class="cell-name">${escHtml(recipeTxt)}${diffBadge}</div><div class="cell-val">${escHtml(valTxt || "-")}</div><div class="cell-unit">${escHtml(unitTxt || "-")}</div>`;
           }
         }
-        row.onclick = () => { selectedRowIndex = item.rowIndex; renderList(); };
+        row.onclick = () => {
+          if (isSaving) return;
+          selectedRowIndex = item.rowIndex;
+          renderList();
+        };
         c.appendChild(row);
       });
       updateDetail();
     }
+
     const getSelected = () => dataSheet.find(x => x.rowIndex === selectedRowIndex) || filteredData[0] || null;
+
     function updateDetail() {
-      const curr = getSelected(), kind = getRowKind(curr), canEdit = curr && kind === "normal";
+      const curr = getSelected(), kind = getRowKind(curr), unitTxt = getSatuan(curr), canEdit = isEditableRow(curr);
       const btnEdit = document.getElementById("btnEditDock");
-      if (btnEdit) btnEdit.disabled = !canEdit;
+      if (btnEdit) { btnEdit.disabled = !curr || !canEdit; btnEdit.title = canEdit ? "Edit nilai parameter" : "Header / Sub-Header tidak bisa diedit"; }
       if (!curr) { document.getElementById("viewName").innerText = "-"; document.getElementById("viewFunc").innerText = "-"; return; }
       const isRed = isRedMaterialMode(), eff = getEffectiveMode(), valTxt = isRed ? getValByMode(curr, eff) : String(curr.Isi_Parameter ?? "").trim();
-      document.getElementById("viewName").innerText = kind !== "normal" ? `${curr.Nama_Recipe} [${kind}]` : `${curr.Nama_Recipe}${isRed?` [${eff}]`:""} = ${valTxt || "-"} ${getSatuan(curr)}`;
-      document.getElementById("viewFunc").innerText = curr.Fungsi_Detail || "Belum ada keterangan fungsi.";
+      const titleTxt = kind !== "normal"
+        ? `${curr.Nama_Recipe} [${kind === "header" ? "Header" : "Sub-Header"} - Read Only]`
+        : `${curr.Nama_Recipe}${isRed ? ` [${eff}]` : ""} = ${valTxt || "-"}${unitTxt ? " " + unitTxt : ""}`;
+      document.getElementById("viewName").innerText = titleTxt;
+      document.getElementById("viewFunc").innerText = String(curr.Fungsi_Detail ?? "").trim() || (kind !== "normal" ? "Pembatas station, tidak dapat diedit." : "Belum ada keterangan fungsi.");
     }
+
     function clearEditParamWarning() { const el = document.getElementById("editParamWarning"); el.style.display = "none"; el.textContent = ""; }
+    function showEditParamWarning(msg) { const el = document.getElementById("editParamWarning"); el.textContent = msg; el.style.display = "block"; }
+
+    function forceCloseEditParam() {
+      clearTimeout(saveParamTimer);
+      saveParamTimer = null;
+      setSaveLock(false);
+      document.getElementById("modalEditParam").classList.remove("active");
+      clearEditParamWarning();
+      syncNavBridge();
+    }
+
     function bukaEdit() {
+      if (isSaving) return;
       const curr = getSelected();
-      if (!curr || getRowKind(curr) !== "normal") return;
+      if (!curr || !isEditableRow(curr)) return showToast("Header / Sub-Header tidak bisa diedit", "error");
+      setSaveLock(false);
       clearEditParamWarning();
       const isRed = isRedMaterialMode(), eff = getEffectiveMode(), col = getTargetColForMode(eff);
       document.getElementById("editParamName").value = curr.Nama_Recipe ?? "";
-      document.getElementById("labelEditParamVal").textContent = isRed ? (col === "J" ? "NILAI BARU" : "NILAI BARU") : "NILAI BARU";
+      document.getElementById("labelEditParamVal").textContent = isRed ? (col === "J" ? "NILAI BARU (KOLOM J - ABS)" : "NILAI BARU (KOLOM C - PP)") : "NILAI BARU (KOLOM C)";
       document.getElementById("editParamVal").value = isRed ? getValByMode(curr, eff) : (curr.Isi_Parameter ?? "");
       document.getElementById("editParamUnit").value = getSatuan(curr) || "-";
       const grp = document.getElementById("groupEditParamState");
@@ -1841,13 +2206,50 @@
       document.getElementById("modalEditParam").classList.add("active");
       syncNavBridge();
     }
+
+    function onSaveSuccess(rowIndex, newVal, fungsi, newState) {
+      forceCloseEditParam();
+      const item = dataSheet.find(x => Number(x.rowIndex) === Number(rowIndex));
+      const isRed = isRedMaterialMode(), eff = getEffectiveMode(), col = getTargetColForMode(eff);
+      if (item) {
+        if (isRed) {
+          if (col === "J") { item.Kolom_J = String(newVal ?? ""); item.Isi_Parameter_ABS = String(newVal ?? ""); }
+          else { item.Isi_Parameter = String(newVal ?? ""); item.Isi_Parameter_PP = String(newVal ?? ""); item.Kolom_C = String(newVal ?? ""); }
+        } else {
+          item.Isi_Parameter = String(newVal ?? "");
+        }
+        if (newState !== undefined && newState !== null) { item.State = String(newState); item.Kolom_I = String(newState); }
+        if (fungsi !== undefined && fungsi !== null && String(fungsi).trim() !== "") item.Fungsi_Detail = String(fungsi);
+        selectedRowIndex = item.rowIndex;
+      }
+      renderList();
+      showToast("Parameter berhasil diperbarui!", "success");
+    }
+
+    function onSaveError(msg) {
+      forceCloseEditParam();
+      showToast("Gagal menyimpan: " + (msg || "Cek koneksi internet"), "error");
+    }
+
     async function simpanEditParam() {
-      const curr = getSelected(); if (!curr) return;
+      if (isSaving) return;
+      const curr = getSelected();
+      if (!curr || !isEditableRow(curr)) return;
       const isRed = isRedMaterialMode(), eff = getEffectiveMode(), col = getTargetColForMode(eff);
       const newVal = document.getElementById("editParamVal").value.trim();
+      const oldVal = isRed ? getValByMode(curr, eff) : String(curr.Isi_Parameter ?? "").trim();
       const stateVal = isHusky ? document.getElementById("editParamState").value.trim() : undefined;
-      if (!newVal) { const w = document.getElementById("editParamWarning"); w.textContent = "Nilai baru tidak boleh kosong."; w.style.display = "block"; return; }
-      closeParamModal("modalEditParam");
+      const oldState = isHusky ? getState(curr) : "";
+      if (!newVal) return showEditParamWarning("Nilai baru tidak boleh kosong.");
+      if (newVal.toLowerCase() === oldVal.toLowerCase() && (!isHusky || String(stateVal).toLowerCase() === oldState.toLowerCase())) {
+        return showEditParamWarning("Nilai baru dan state sama dengan nilai saat ini.");
+      }
+
+      clearEditParamWarning();
+      setSaveLock(true);
+      clearTimeout(saveParamTimer);
+      saveParamTimer = setTimeout(() => { onSaveError("Timeout simpan, cek koneksi atau server."); }, 12000);
+
       const res = await callApi({
         action: "updateParameter",
         rowIndex: curr.rowIndex,
@@ -1858,28 +2260,72 @@
         targetCol: isRed ? col : undefined,
         state: stateVal,
         user: currentUser?.username || "Teknisi"
-      }, "Menyimpan parameter...");
+      }, "Menyimpan parameter...", { silentLoader: true });
+
+      clearTimeout(saveParamTimer);
+      saveParamTimer = null;
+
       if (res && res.status === "success") {
-        showToast(res.message, "success");
-        renderData({ mesin: selectedMachine?.keyword_script || targetMesin, rows: resolveMachineParamRows(selectedMachine) });
-      } else if (res) showToast(res.message, "error");
+        if (selectedMachine && offlineDb.parametersByMachine) {
+          const updatedRows = resolveMachineParamRows(selectedMachine);
+          if (updatedRows.length) dataSheet = updatedRows;
+        }
+        onSaveSuccess(curr.rowIndex, newVal, curr.Fungsi_Detail, stateVal);
+        filteredData = computeFilteredData((document.getElementById("searchInput")?.value || "").trim().toLowerCase());
+        renderList();
+      } else {
+        onSaveError(res?.message);
+      }
     }
+
+    function renderParamHistory(rawJson) {
+      clearTimeout(histParamTimer);
+      histParamTimer = null;
+      const box = document.getElementById("histParamContent");
+      if (!box) return;
+      try {
+        let obj = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson;
+        if (typeof obj === "string") obj = JSON.parse(obj);
+        if (obj && obj.status === "error") { box.innerHTML = `<p style='color:#dc2626;'>${escHtml(obj.message || "Gagal memuat riwayat.")}</p>`; return; }
+        const logs = Array.isArray(obj) ? obj : (obj?.data?.logs || obj?.logs || []);
+        if (!logs.length) { box.innerHTML = "<p style='color:#64748b;'>Belum ada riwayat perubahan.</p>"; return; }
+        box.innerHTML = logs.map(l => `<div class="hist-item"><b>${escHtml(l.waktu ?? "-")}</b> — <span style="color:#1d4ed8;font-weight:700;">${escHtml(l.user ?? "Teknisi")}</span><br>Nilai: <b>${escHtml(l.lama ?? "-")}</b> &rarr; <b style="color:#16a34a;">${escHtml(l.baru ?? "-")}</b>${l.fungsi ? `<div class="hist-note">${escHtml(l.fungsi)}</div>` : ""}</div>`).join("");
+      } catch (e) {
+        box.innerHTML = `<p style='color:#dc2626;'>Gagal memuat riwayat: ${escHtml(e.message)}</p>`;
+      }
+    }
+
     async function bukaHistory() {
-      const curr = getSelected(); if (!curr) return;
+      if (isSaving) return;
+      const curr = getSelected();
+      if (!curr) return;
       const box = document.getElementById("histParamContent");
       box.innerHTML = "Memuat riwayat...";
       document.getElementById("modalHistParam").classList.add("active");
       syncNavBridge();
+
+      clearTimeout(histParamTimer);
+      histParamTimer = setTimeout(() => {
+        const el = document.getElementById("histParamContent");
+        if (el && el.innerHTML.includes("Memuat riwayat")) el.innerHTML = "<p style='color:#dc2626;'>Timeout memuat riwayat.</p>";
+      }, 12000);
+
       const res = await callApi({
         action: "getParamHistory",
         mesin: curr.Mesin || selectedMachine?.keyword_script || targetMesin,
         param: curr.Nama_Recipe,
         variant: isRedMaterialMode() ? getEffectiveMode() : undefined
-      }, "Memuat riwayat...");
-      const logs = res?.data?.logs || [];
-      if (!logs.length) { box.innerHTML = "<p style='color:#64748b;'>Belum ada riwayat perubahan.</p>"; return; }
-      box.innerHTML = logs.map(l => `<div class="hist-item"><b>${escHtml(l.waktu)}</b> — <span style="color:#1d4ed8;font-weight:700;">${escHtml(l.user)}</span><br>Nilai: <b>${escHtml(l.lama)}</b> &rarr; <b style="color:#16a34a;">${escHtml(l.baru)}</b>${l.fungsi ? `<div class="hist-note">${escHtml(l.fungsi)}</div>` : ""}</div>`).join("");
+      }, "Memuat riwayat...", { silentLoader: true });
+
+      renderParamHistory(res || { status: "error", message: "Tidak ada respon server." });
     }
+
+    window.renderData = renderData;
+    window.renderHistory = renderParamHistory;
+    window.forceCloseEdit = forceCloseEditParam;
+    window.onSaveSuccess = onSaveSuccess;
+    window.onSaveError = onSaveError;
+    window.clearEditWarning = clearEditParamWarning;
   </script>
 </body>
 </html>
