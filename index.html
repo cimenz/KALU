@@ -132,7 +132,7 @@
     .machine-fallback { font-size: 36px; color: #64748b; }
     .machine-name { padding: 12px; font-size: 13px; font-weight: 800; text-align: center; line-height: 1.35; color: var(--ink); flex: 1; display: flex; align-items: center; justify-content: center; }
 
-    /* Drawing Part Cards & Image/PDF Viewer */
+    /* Drawing Part Cards & Image Viewer */
     .drawing-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     .drawing-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
     .drawing-card { background: #fff; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow-sm); cursor: pointer; display: flex; flex-direction: column; transition: transform 0.12s; }
@@ -144,9 +144,8 @@
     .drawing-body { padding: 10px 12px 12px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
     .drawing-title { font-size: 13px; font-weight: 800; color: var(--ink); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .drawing-sub { font-size: 11px; font-weight: 700; color: var(--primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .drawing-img-wrap { width: 100%; max-height: 60vh; overflow: auto; border: 1px solid var(--line); border-radius: 14px; background: #f8fafc; display: flex; align-items: center; justify-content: center; }
-    .drawing-preview-img { width: 100%; height: auto; display: block; object-fit: contain; }
-    .pdf-frame { width: 100%; height: 58vh; border: 1px solid var(--line); border-radius: 14px; background: #0f172a; }
+    .draw-img-frame { width: 100%; max-height: 58vh; overflow: auto; border: 1px solid var(--line); border-radius: 14px; background: #0f172a; display: flex; align-items: center; justify-content: center; padding: 6px; }
+    .draw-img-preview { width: 100%; height: auto; max-height: 55vh; object-fit: contain; border-radius: 10px; display: block; }
 
     /* Chart & Analytics Styles */
     .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
@@ -893,22 +892,21 @@
     </div>
   </div>
 
-  <!-- Modal Drawing Preview Image (Fallback PDF) -->
+  <!-- Modal Drawing Preview Image (Kolom F DB_Drawing_Part) -->
   <div id="modalDrawingPreview" class="modal-backdrop" onclick="if(event.target===this)closeDrawingModal()">
     <div class="modal-sheet">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;">
         <div>
-          <div class="modal-title" id="drawModalTitle" style="margin-bottom:2px;">Preview Drawing</div>
+          <div class="modal-title" id="drawModalTitle" style="margin-bottom:2px;">Preview Gambar</div>
           <div id="drawModalMeta" style="font-size:11.5px;color:var(--muted);">-</div>
         </div>
         <button class="btn btn-outline btn-sm" type="button" onclick="closeDrawingModal()">✕</button>
       </div>
-      <div id="drawImgWrap" class="drawing-img-wrap">
-        <img id="drawPreviewImg" class="drawing-preview-img" src="" alt="Drawing Preview" onerror="onDrawingImageError()">
+      <div class="draw-img-frame">
+        <img id="drawImagePreview" class="draw-img-preview" src="" alt="Preview Drawing">
       </div>
-      <iframe id="drawPdfFrame" class="pdf-frame hidden" src="" allow="autoplay"></iframe>
       <div class="btn-row">
-        <button class="btn btn-primary" type="button" onclick="openDrawingFullScreen()">Buka PDF Penuh</button>
+        <button class="btn btn-primary" type="button" onclick="openDrawingFullScreen()">Buka Gambar Penuh</button>
         <button class="btn btn-success" type="button" onclick="shareDrawingWhatsApp()">Bagikan WA</button>
         <button class="btn btn-outline" type="button" onclick="closeDrawingModal()">Tutup</button>
       </div>
@@ -1136,7 +1134,6 @@
     let activeDrawing = null;
     let activeDrawingFileId = '';
     let activeDrawingUrl = '';
-    let activeDrawingFallbackPreview = '';
 
     function safeJsonParse(raw) {
       if (!raw) return null;
@@ -1151,6 +1148,23 @@
       if (m1) return m1[1];
       const m2 = s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
       return m2 ? m2[1] : '';
+    }
+
+    function getDrawingImageUrl(item, size = 'w1600') {
+      if (!item) return '';
+      const direct = String(
+        item.link_image || item.kolom_f || item.col_f || item.image_url || item.img_url || ''
+      ).trim();
+      if (direct) {
+        const norm = normalizeDriveImageUrl(direct);
+        if (norm && norm.includes('sz=w600') && size !== 'w600') {
+          return norm.replace('sz=w600', 'sz=' + size);
+        }
+        return norm;
+      }
+      const fid = extractDriveFileId(item.file_id || item.link_preview || item.thumb_url) || String(item.file_id || '').trim();
+      if (fid) return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fid)}&sz=${size}`;
+      return normalizeDriveImageUrl(item.thumb_url || '');
     }
 
     function formatDisplayDate(raw) {
@@ -1548,13 +1562,13 @@
         tip: 'Kombinasikan dengan stok tersisa di daftar Top 10 untuk merencanakan reorder.'
       },
       {
-        cat: 'Machine', icon: '📐', title: 'Menu Drawing', sub: 'Filter Mesin, Station & Preview Drawing',
+        cat: 'Machine', icon: '📐', title: 'Menu Drawing', sub: 'Filter Mesin, Station & Preview Image',
         steps: [
           'Pilih <b>Mesin</b> dan <b>Station</b>, lalu ketik kata kunci bila perlu.',
-          'Tap kartu drawing untuk membuka modal <b>Preview Drawing</b>.',
-          'Gunakan <b>Buka PDF Penuh</b> untuk melihat file PDF penuh atau <b>Bagikan WA</b> untuk kirim info drawing.'
+          'Tap kartu drawing untuk membuka modal <b>Preview Gambar</b>.',
+          'Gunakan <b>Buka Gambar Penuh</b> untuk layar penuh atau <b>Bagikan WA</b> untuk kirim info drawing.'
         ],
-        tip: 'Preview memakai gambar thumbnail langsung agar cepat dibuka di HP.'
+        tip: 'Jika thumbnail gagal muncul, kartu tetap bisa dibuka untuk melihat preview gambar.'
       },
       {
         cat: 'Machine', icon: '🎛️', title: 'Menu Parameter', sub: 'Daftar Mesin & HMI Detail',
@@ -1630,34 +1644,18 @@
     function closeDrawingModal() {
       const m = document.getElementById('modalDrawingPreview');
       if (m) m.classList.remove('active');
-      const img = document.getElementById('drawPreviewImg');
-      if (img) img.removeAttribute('src');
-      const imgWrap = document.getElementById('drawImgWrap');
-      if (imgWrap) imgWrap.classList.remove('hidden');
-      const f = document.getElementById('drawPdfFrame');
-      if (f) {
-        f.classList.add('hidden');
-        try { f.contentWindow.location.replace('about:blank'); } catch (_) {}
-        f.src = 'about:blank';
+      const img = document.getElementById('drawImagePreview');
+      if (img) {
+        img.removeAttribute('src');
+        img.src = '';
       }
       activeDrawing = null;
       activeDrawingFileId = '';
       activeDrawingUrl = '';
-      activeDrawingFallbackPreview = '';
       if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
-        window.AppInventor.setWebViewString('PDF_CLOSE');
+        window.AppInventor.setWebViewString('IMG_CLOSE');
       }
       syncNavBridge();
-    }
-
-    function onDrawingImageError() {
-      const imgWrap = document.getElementById('drawImgWrap');
-      const f = document.getElementById('drawPdfFrame');
-      if (imgWrap) imgWrap.classList.add('hidden');
-      if (f && activeDrawingFallbackPreview) {
-        f.classList.remove('hidden');
-        f.src = activeDrawingFallbackPreview;
-      }
     }
 
     function initDrawingFilters(keepSelection = false) {
@@ -1706,14 +1704,12 @@
       }
       grid.style.gridTemplateColumns = 'repeat(2, 1fr)';
       grid.innerHTML = filtered.map((d, idx) => {
-        const fid = extractDriveFileId(d.file_id || d.link_preview) || d.file_id || '';
-        const linkImg = String(d.link_image || '').trim();
-        const thumb = linkImg || d.thumb_url || (fid ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(fid)}&sz=w600` : '');
+        const thumb = getDrawingImageUrl(d, 'w600');
         const rowKey = d.rowIndex ?? idx;
         return `<div class="drawing-card" onclick="openDrawingPreview(${rowKey})">
           <div class="drawing-thumb-wrap">
             <span class="drawing-station-tag">${escHtml(d.station || '-')}</span>
-            ${thumb ? `<img class="drawing-thumb" src="${escHtml(thumb)}" alt="${escHtml(d.nama_drawing)}" loading="lazy" onerror="this.outerHTML='<div class=\\'drawing-fallback\\'>📐 Drawing</div>'">` : `<div class="drawing-fallback">📐 Drawing</div>`}
+            ${thumb ? `<img class="drawing-thumb" src="${escHtml(thumb)}" alt="${escHtml(d.nama_drawing)}" loading="lazy" onerror="this.outerHTML='<div class=\\'drawing-fallback\\'>🖼️ No Image</div>'">` : `<div class="drawing-fallback">🖼️ No Image</div>`}
           </div>
           <div class="drawing-body">
             <div class="drawing-title">${escHtml(d.nama_drawing)}</div>
@@ -1728,56 +1724,40 @@
       const item = list.find(d => Number(d.rowIndex) === Number(rowKey)) || list[rowKey];
       if (!item) return;
 
-      const fileId = extractDriveFileId(item.file_id || item.link_preview) || item.file_id || '';
-      const previewUrl = fileId
-        ? `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/preview`
-        : (item.link_preview || '');
-      const fullUrl = item.link_preview || previewUrl || '';
-      const imgUrl = String(item.link_image || '').trim() || item.thumb_url || '';
+      const fileId = extractDriveFileId(item.link_image || item.file_id || item.link_preview || item.thumb_url) || item.file_id || '';
+      const imgUrl = getDrawingImageUrl(item, 'w1600');
+      const fullUrl = String(item.link_image || item.kolom_f || imgUrl || '').trim();
 
       activeDrawing = item;
       activeDrawingFileId = fileId;
       activeDrawingUrl = fullUrl;
-      activeDrawingFallbackPreview = previewUrl;
 
-      document.getElementById('drawModalTitle').innerText = item.nama_drawing || 'Preview Drawing';
+      document.getElementById('drawModalTitle').innerText = item.nama_drawing || 'Drawing Image';
       document.getElementById('drawModalMeta').innerText = `${item.nama_mesin} • Station: ${item.station}`;
-
-      const imgWrap = document.getElementById('drawImgWrap');
-      const imgEl = document.getElementById('drawPreviewImg');
-      const frameEl = document.getElementById('drawPdfFrame');
-
-      if (imgUrl) {
-        frameEl.classList.add('hidden');
-        try { frameEl.contentWindow.location.replace('about:blank'); } catch (_) {}
-        frameEl.src = 'about:blank';
-        imgWrap.classList.remove('hidden');
-        imgEl.src = imgUrl;
-      } else {
-        imgWrap.classList.add('hidden');
-        imgEl.removeAttribute('src');
-        frameEl.classList.remove('hidden');
-        frameEl.src = previewUrl;
-      }
-
+      const img = document.getElementById('drawImagePreview');
+      img.onerror = function() {
+        this.onerror = null;
+        if (fileId) this.src = `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w1000`;
+      };
+      img.src = imgUrl;
       document.getElementById('modalDrawingPreview').classList.add('active');
       syncNavBridge();
     }
 
     function openDrawingFullScreen() {
-      const targetUrl = activeDrawingUrl || (activeDrawingFileId ? `https://drive.google.com/file/d/${encodeURIComponent(activeDrawingFileId)}/preview` : '');
-      if (!targetUrl) return showToast('Link PDF tidak tersedia', 'error');
+      const targetUrl = activeDrawingUrl || getDrawingImageUrl(activeDrawing, 'w1600');
+      if (!targetUrl) return showToast('Link image tidak tersedia', 'error');
 
       const m = document.getElementById('modalDrawingPreview');
       if (m) m.classList.remove('active');
-      const f = document.getElementById('drawPdfFrame');
-      if (f) {
-        try { f.contentWindow.location.replace('about:blank'); } catch (_) {}
-        f.src = 'about:blank';
+      const img = document.getElementById('drawImagePreview');
+      if (img) {
+        img.removeAttribute('src');
+        img.src = '';
       }
 
       if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
-        window.AppInventor.setWebViewString('PDF_OPEN:' + targetUrl);
+        window.AppInventor.setWebViewString('IMG_OPEN:' + targetUrl);
       } else {
         window.open(targetUrl, '_blank', 'noopener');
       }
@@ -1785,11 +1765,11 @@
     }
 
     function shareDrawingWhatsApp() {
-      const title = activeDrawing?.nama_drawing || document.getElementById('drawModalTitle')?.innerText || 'Drawing PDF';
+      const title = activeDrawing?.nama_drawing || document.getElementById('drawModalTitle')?.innerText || 'Drawing Image';
       const mesin = activeDrawing?.nama_mesin || '-';
       const station = activeDrawing?.station || '-';
-      const link = activeDrawingUrl || (activeDrawingFileId ? `https://drive.google.com/file/d/${encodeURIComponent(activeDrawingFileId)}/view` : '');
-      const text = `📐 *Drawing Part - KALU*\n• Nama: ${title}\n• Mesin: ${mesin}\n• Station: ${station}${link ? `\n• Link: ${link}` : ''}`;
+      const link = activeDrawingUrl || getDrawingImageUrl(activeDrawing, 'w1600');
+      const text = `📐 *Drawing Part - KALU*\n• Nama: ${title}\n• Mesin: ${mesin}\n• Station: ${station}${link ? `\n• Image: ${link}` : ''}`;
 
       const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
       if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
@@ -2521,183 +2501,226 @@
           const detailTxt = String(item.Fungsi_Detail ?? "").trim();
           const valCls = isOnValue(valTxt) ? "husky-val is-on" : (isOffValue(valTxt) ? "husky-val is-off" : "husky-val");
           row.className = "husky-card" + (isSel ? " selected" : "");
-          row.innerHTML = `<div class="husky-top"><div class="husky-param">${escHtml(recipeTxt)}</div><div class="husky-badges">${valTxt ? `<span class="${valCls}">${escHtml(valTxt)}${unitTxt ? " " + escHtml(unitTxt) : ""}</span>` : ""}${stateTxt ? `<span class="husky-state">State: ${escHtml(stateTxt)}</span>` : ""}</div></div>${detailTxt ? `<div class="husky-detail">${escHtml(detailTxt)}</div>` : ""}`;
+          row.innerHTML = `<div class="husky-top"><div class="husky-param">${escHtml(recipeTxt)}</div><div class="husky-badges"><span class="${valCls}">${escHtml((valTxt || "-") + (unitTxt ? " " + unitTxt : ""))}</span>${stateTxt ? `<span class="husky-state">State: ${escHtml(stateTxt)}</span>` : ""}</div></div>${detailTxt ? `<div class="husky-detail">${escHtml(detailTxt)}</div>` : ""}`;
         } else if (isCoating) {
-          if (kind === "header") {
-            row.className = "coat-card is-header" + (isSel ? " selected" : "");
-            row.innerHTML = `<div class="coat-top"><div class="coat-param">${escHtml(recipeTxt)}</div><span class="coat-tag">Header</span></div>`;
-          } else if (kind === "subheader") {
-            row.className = "coat-card is-subheader" + (isSel ? " selected" : "");
-            row.innerHTML = `<div class="coat-top"><div class="coat-param">${escHtml(recipeTxt)}</div><span class="coat-tag">Sub-Header</span></div>`;
+          const valTxt = String(item.Isi_Parameter ?? "").trim();
+          const unitTxt = getSatuan(item);
+          const funcTxt = String(item.Fungsi_Detail ?? "").trim();
+          if (kind === "header" || kind === "subheader") {
+            row.className = "coat-card " + (kind === "header" ? "is-header" : "is-subheader") + (isSel ? " selected" : "");
+            row.innerHTML = `<div class="coat-top"><div class="coat-param">${escHtml(recipeTxt)}</div><span class="coat-tag">${kind === "header" ? "Header" : "Sub-Header"}</span></div>`;
           } else {
-            const valTxt = String(item.Isi_Parameter ?? "").trim();
-            const unitTxt = getSatuan(item);
             const valCls = isOnValue(valTxt) ? "coat-val is-on" : (isOffValue(valTxt) ? "coat-val is-off" : "coat-val");
             row.className = "coat-card" + (isSel ? " selected" : "");
-            row.innerHTML = `<div class="coat-top"><div class="coat-param">${escHtml(recipeTxt)}</div><span class="${valCls}">${escHtml(valTxt || "-")}${unitTxt ? " " + escHtml(unitTxt) : ""}</span></div><div class="coat-subline"><span>${unitTxt ? "Satuan: " + escHtml(unitTxt) : "Satuan: -"}</span><span>Baris #${item.rowIndex}</span></div>`;
+            row.innerHTML = `<div class="coat-top"><div class="coat-param">${escHtml(recipeTxt)} <span style="color:#64748b;font-weight:600;">:</span> <span class="${valCls}">${escHtml((valTxt || "-") + (unitTxt ? " " + unitTxt : ""))}</span></div></div>${funcTxt ? `<div class="coat-subline"><span>${escHtml(funcTxt)}</span></div>` : ""}`;
           }
         } else if (isWittmann) {
+          const m = recipeTxt.match(/^(\d{3,4})(?:\s+(.*))?$/);
+          const lineNum = m ? m[1] : (recipeTxt || "•");
+          const rawCode = (m && m[2]) ? m[2].trim() : "";
+          let valTxt = (item.Isi_Parameter !== undefined && String(item.Isi_Parameter).trim() !== "") ? String(item.Isi_Parameter).trim() : "";
+          const unitTxt = getSatuan(item);
+          let codeTxt = rawCode;
+          if (!codeTxt && valTxt) {
+            const eqMatch = valTxt.match(/^([^=]+?=)\s*(.+)$/);
+            if (eqMatch) { codeTxt = eqMatch[1].trim(); valTxt = eqMatch[2].trim(); }
+            else {
+              const colonMatch = valTxt.match(/^([A-Z0-9_\- ]+:)\s*(.+)$/i);
+              if (colonMatch && colonMatch[1].length <= 28) { codeTxt = colonMatch[1].trim(); valTxt = colonMatch[2].trim(); }
+              else { codeTxt = valTxt; valTxt = ""; }
+            }
+          }
           row.className = "npp-row" + (isSel ? " selected" : "");
-          row.innerHTML = `<div class="npp-gutter">${escHtml(item.id_param || item.rowIndex)}</div><div class="npp-code">${highlightCode(recipeTxt)}${item.Isi_Parameter !== "" ? `<span class="kw-val">${escHtml(item.Isi_Parameter)}</span>` : ""}</div>`;
-        } else if (kind === "header" || kind === "subheader") {
-          row.className = `param-row ${kind === "header" ? "is-header" : "is-subheader"}${isSel ? " selected" : ""}`;
-          row.innerHTML = `<div class="cell-name">${escHtml(recipeTxt)}</div><div class="cell-val">${kind === "header" ? "Header" : "Sub-Header"}</div><div class="cell-unit"></div>`;
+          row.innerHTML = `<div class="npp-gutter">${escHtml(lineNum)}</div><div class="npp-code">${codeTxt ? `<span>${highlightCode(codeTxt)}</span>` : ""}${valTxt ? `<span class="kw-val">${escHtml(valTxt + (unitTxt ? " " + unitTxt : ""))}</span>` : ""}</div>`;
         } else {
-          const isRed = isRedMaterialMode(), eff = getEffectiveMode();
-          const showDual = isRed && isAssy1 && eff === "ALL" && hasFlagK(item) && hasAbsValue(item);
-          const rawVal = showDual ? (getValByMode(item, "PP") + " | " + getValByMode(item, "ABS")) : (isRed ? getValByMode(item, eff) : String(item.Isi_Parameter ?? ""));
-          const onCls = (!showDual && isOnValue(rawVal) && (isAssy2 || is8000 || isFallback8000)) ? " is-on" : "";
-          const diffTag = (isRed && (isDigiforceOnly || hasFlagK(item)) && isVariantDiff(item)) ? '<span class="var-diff">PP≠ABS</span>' : '';
-          row.className = "param-row" + onCls + (isSel ? " selected" : "");
-          row.innerHTML = `<div class="cell-name"><span>${escHtml(recipeTxt)}${diffTag}</span></div><div class="cell-val">${escHtml(rawVal)}</div><div class="cell-unit">${escHtml(getSatuan(item))}</div>`;
+          const isRed = isRedMaterialMode(), eff = getEffectiveMode(), valTxt = isRed ? getValByMode(item, eff) : String(item.Isi_Parameter ?? "").trim(), unitTxt = getSatuan(item);
+          if (kind === "header") {
+            row.className = "param-row is-header" + (isSel ? " selected" : "");
+            row.innerHTML = `<div class="cell-name">${escHtml(recipeTxt)}</div><div class="cell-val">Header</div>`;
+          } else if (kind === "subheader") {
+            row.className = "param-row is-subheader" + (isSel ? " selected" : "");
+            row.innerHTML = `<div class="cell-name">${escHtml(recipeTxt)}</div><div class="cell-val">Sub-Header</div>`;
+          } else {
+            const onCls = ((isAssy2 || is8000 || isFallback8000) && isOnValue(valTxt)) ? " is-on" : "";
+            const diffBadge = (isRed && isVariantDiff(item)) ? '<span class="var-diff">beda</span>' : '';
+            row.className = "param-row" + onCls + (isSel ? " selected" : "");
+            row.innerHTML = `<div class="cell-name">${escHtml(recipeTxt)}${diffBadge}</div><div class="cell-val">${escHtml(valTxt || "-")}</div><div class="cell-unit">${escHtml(unitTxt || "-")}</div>`;
+          }
         }
-
-        row.onclick = () => { if (!isSaving) { selectedRowIndex = item.rowIndex; renderList(); } };
+        row.onclick = () => {
+          if (isSaving) return;
+          selectedRowIndex = item.rowIndex;
+          renderList();
+        };
         c.appendChild(row);
       });
       updateDetail();
     }
 
+    const getSelected = () => dataSheet.find(x => x.rowIndex === selectedRowIndex) || filteredData[0] || null;
+
     function updateDetail() {
-      const item = dataSheet.find(x => x.rowIndex === selectedRowIndex);
+      const curr = getSelected(), kind = getRowKind(curr), unitTxt = getSatuan(curr), canEdit = isEditableRow(curr);
       const btnEdit = document.getElementById("btnEditDock");
-      if (!item) {
-        document.getElementById("viewName").innerText = "-";
-        document.getElementById("viewFunc").innerText = "-";
-        if (btnEdit) { btnEdit.disabled = true; btnEdit.style.opacity = "0.45"; }
-        return;
-      }
-      const kind = getRowKind(item), unitTxt = getSatuan(item), stateTxt = getState(item), editable = isEditableRow(item);
-      if (btnEdit) { btnEdit.disabled = !editable; btnEdit.style.opacity = editable ? "1" : "0.45"; }
-
-      let tagTxt = "";
-      if (kind === "header") tagTxt = " [HEADER]";
-      else if (kind === "subheader") tagTxt = " [SUB-HEADER]";
-      else if (isRedMaterialMode()) {
-        const eff = getEffectiveMode();
-        if (isDigiforceOnly) tagTxt = " • [" + eff + ": " + (getValByMode(item, eff) || "-") + (unitTxt ? " " + unitTxt : "") + "]";
-        else if (hasFlagK(item)) tagTxt = " • [PP: " + (getValByMode(item, "PP") || "-") + " | ABS: " + (getValByMode(item, "ABS") || "-") + (unitTxt ? " " + unitTxt : "") + "]";
-        else tagTxt = " • [" + (getValByMode(item, "PP") || "-") + (unitTxt ? " " + unitTxt : "") + "]";
-      } else if (isHusky && stateTxt) {
-        tagTxt = " • [State: " + stateTxt + "]";
-      } else if (unitTxt) {
-        tagTxt = " [" + unitTxt + "]";
-      }
-
-      document.getElementById("viewName").innerText = `${item.Nama_Recipe}${tagTxt} (${item.last_update || "-"} | ${item.update_by || "-"})`;
-      document.getElementById("viewFunc").innerText = item.Fungsi_Detail || "Tidak ada keterangan detail.";
+      if (btnEdit) { btnEdit.disabled = !curr || !canEdit; btnEdit.title = canEdit ? "Edit nilai parameter" : "Header / Sub-Header tidak bisa diedit"; }
+      if (!curr) { document.getElementById("viewName").innerText = "-"; document.getElementById("viewFunc").innerText = "-"; return; }
+      const isRed = isRedMaterialMode(), eff = getEffectiveMode(), valTxt = isRed ? getValByMode(curr, eff) : String(curr.Isi_Parameter ?? "").trim();
+      const titleTxt = kind !== "normal"
+        ? `${curr.Nama_Recipe} [${kind === "header" ? "Header" : "Sub-Header"} - Read Only]`
+        : `${curr.Nama_Recipe}${isRed ? ` [${eff}]` : ""} = ${valTxt || "-"}${unitTxt ? " " + unitTxt : ""}`;
+      document.getElementById("viewName").innerText = titleTxt;
+      document.getElementById("viewFunc").innerText = String(curr.Fungsi_Detail ?? "").trim() || (kind !== "normal" ? "Pembatas station, tidak dapat diedit." : "Belum ada keterangan fungsi.");
     }
 
-    function clearEditParamWarning() {
-      const w = document.getElementById("editParamWarning");
-      if (w) { w.style.display = "none"; w.textContent = ""; }
-    }
-    function showEditParamWarning(msg) {
-      const w = document.getElementById("editParamWarning");
-      if (w) { w.textContent = msg; w.style.display = "block"; }
+    function clearEditParamWarning() { const el = document.getElementById("editParamWarning"); el.style.display = "none"; el.textContent = ""; }
+    function showEditParamWarning(msg) { const el = document.getElementById("editParamWarning"); el.textContent = msg; el.style.display = "block"; }
+
+    function forceCloseEditParam() {
+      clearTimeout(saveParamTimer);
+      saveParamTimer = null;
+      setSaveLock(false);
+      document.getElementById("modalEditParam").classList.remove("active");
+      clearEditParamWarning();
+      syncNavBridge();
     }
 
     function bukaEdit() {
       if (isSaving) return;
-      const item = dataSheet.find(x => x.rowIndex === selectedRowIndex);
-      if (!item || !isEditableRow(item)) return showToast("Baris Header / Sub-Header tidak dapat diedit.", "error");
+      const curr = getSelected();
+      if (!curr || !isEditableRow(curr)) return showToast("Header / Sub-Header tidak bisa diedit", "error");
+      setSaveLock(false);
       clearEditParamWarning();
-      const isRed = isRedMaterialMode(), eff = getEffectiveMode();
-      let editMode = "PP";
-      if (isRed) {
-        if (isDigiforceOnly) editMode = eff;
-        else if (hasFlagK(item)) editMode = eff === "ABS" ? "ABS" : "PP";
-      }
-      document.getElementById("editParamName").value = item.Nama_Recipe || "";
-      document.getElementById("labelEditParamVal").textContent = (isRed && (isDigiforceOnly || hasFlagK(item)))
-        ? (editMode === "ABS" ? "NILAI BARU — ABS (KOLOM J)" : "NILAI BARU — PP (KOLOM C)")
-        : "NILAI BARU (KOLOM C)";
-      document.getElementById("editParamVal").value = isRed ? getValByMode(item, editMode) : (item.Isi_Parameter || "");
-      document.getElementById("editParamUnit").value = getSatuan(item) || "-";
-      const stateGroup = document.getElementById("groupEditParamState");
-      const stateInp = document.getElementById("editParamState");
-      if (stateGroup && stateInp) {
-        stateGroup.style.display = isHusky ? "block" : "none";
-        stateInp.value = isHusky ? getState(item) : "";
-      }
+      const isRed = isRedMaterialMode(), eff = getEffectiveMode(), col = getTargetColForMode(eff);
+      document.getElementById("editParamName").value = curr.Nama_Recipe ?? "";
+      document.getElementById("labelEditParamVal").textContent = isRed ? (col === "J" ? "NILAI BARU (KOLOM J - ABS)" : "NILAI BARU (KOLOM C - PP)") : "NILAI BARU (KOLOM C)";
+      document.getElementById("editParamVal").value = isRed ? getValByMode(curr, eff) : (curr.Isi_Parameter ?? "");
+      document.getElementById("editParamUnit").value = getSatuan(curr) || "-";
+      const grp = document.getElementById("groupEditParamState");
+      grp.style.display = isHusky ? "block" : "none";
+      document.getElementById("editParamState").value = getState(curr);
       document.getElementById("modalEditParam").classList.add("active");
       syncNavBridge();
     }
 
+    function onSaveSuccess(rowIndex, newVal, fungsi, newState) {
+      forceCloseEditParam();
+      const item = dataSheet.find(x => Number(x.rowIndex) === Number(rowIndex));
+      const isRed = isRedMaterialMode(), eff = getEffectiveMode(), col = getTargetColForMode(eff);
+      if (item) {
+        if (isRed) {
+          if (col === "J") { item.Kolom_J = String(newVal ?? ""); item.Isi_Parameter_ABS = String(newVal ?? ""); }
+          else { item.Isi_Parameter = String(newVal ?? ""); item.Isi_Parameter_PP = String(newVal ?? ""); item.Kolom_C = String(newVal ?? ""); }
+        } else {
+          item.Isi_Parameter = String(newVal ?? "");
+        }
+        if (newState !== undefined && newState !== null) { item.State = String(newState); item.Kolom_I = String(newState); }
+        if (fungsi !== undefined && fungsi !== null && String(fungsi).trim() !== "") item.Fungsi_Detail = String(fungsi);
+        selectedRowIndex = item.rowIndex;
+      }
+      renderList();
+      showToast("Parameter berhasil diperbarui!", "success");
+    }
+
+    function onSaveError(msg) {
+      forceCloseEditParam();
+      showToast("Gagal menyimpan: " + (msg || "Cek koneksi internet"), "error");
+    }
+
     async function simpanEditParam() {
       if (isSaving) return;
-      const item = dataSheet.find(x => x.rowIndex === selectedRowIndex);
-      if (!item || !isEditableRow(item)) return;
+      const curr = getSelected();
+      if (!curr || !isEditableRow(curr)) return;
+      const isRed = isRedMaterialMode(), eff = getEffectiveMode(), col = getTargetColForMode(eff);
       const newVal = document.getElementById("editParamVal").value.trim();
-      const newState = isHusky ? (document.getElementById("editParamState")?.value || "").trim() : "";
-      if (!newVal && !(isHusky && newState)) { showEditParamWarning("Nilai parameter tidak boleh kosong."); return; }
-
-      const isRed = isRedMaterialMode(), eff = getEffectiveMode();
-      let targetCol = "C", variantLabel = "PP";
-      if (isRed) {
-        if (isDigiforceOnly) { targetCol = getTargetColForMode(eff); variantLabel = eff; }
-        else if (hasFlagK(item) && eff === "ABS") { targetCol = "J"; variantLabel = "ABS"; }
-      }
-      const oldVal = isRed ? getValByMode(item, variantLabel) : String(item.Isi_Parameter ?? "").trim();
-      const oldState = getState(item);
-      if (newVal === oldVal && (!isHusky || newState === oldState)) {
-        showEditParamWarning("Tidak ada perubahan nilai. Ubah nilai terlebih dahulu atau tekan Batal.");
-        return;
+      const oldVal = isRed ? getValByMode(curr, eff) : String(curr.Isi_Parameter ?? "").trim();
+      const stateVal = isHusky ? document.getElementById("editParamState").value.trim() : undefined;
+      const oldState = isHusky ? getState(curr) : "";
+      if (!newVal) return showEditParamWarning("Nilai baru tidak boleh kosong.");
+      if (newVal.toLowerCase() === oldVal.toLowerCase() && (!isHusky || String(stateVal).toLowerCase() === oldState.toLowerCase())) {
+        return showEditParamWarning("Nilai baru dan state sama dengan nilai saat ini.");
       }
 
       clearEditParamWarning();
       setSaveLock(true);
-      const user = (currentUser && currentUser.username) ? currentUser.username : "Teknisi";
-      const payload = {
-        action: "updateParameter",
-        mesin: targetMesin,
-        rowIndex: item.rowIndex,
-        param: item.Nama_Recipe,
-        newVal,
-        user,
-        targetCol,
-        variant: isRed ? variantLabel : "",
-        alasan: isRed ? variantLabel : targetCol
-      };
-      if (isHusky) payload.state = newState;
+      clearTimeout(saveParamTimer);
+      saveParamTimer = setTimeout(() => { onSaveError("Timeout simpan, cek koneksi atau server."); }, 12000);
 
-      const res = await callApi(payload, "Menyimpan parameter...", { silentLoader: true });
-      setSaveLock(false);
+      const res = await callApi({
+        action: "updateParameter",
+        rowIndex: curr.rowIndex,
+        mesin: curr.Mesin || selectedMachine?.keyword_script || targetMesin,
+        param: curr.Nama_Recipe,
+        newVal,
+        variant: isRed ? eff : undefined,
+        targetCol: isRed ? col : undefined,
+        state: stateVal,
+        user: currentUser?.username || "Teknisi"
+      }, "Menyimpan parameter...", { silentLoader: true });
+
+      clearTimeout(saveParamTimer);
+      saveParamTimer = null;
+
       if (res && res.status === "success") {
-        closeParamModal("modalEditParam");
-        showToast("Parameter berhasil diperbarui!", "success");
-        if (selectedMachine) renderData({ mesin: targetMesin, rows: resolveMachineParamRows(selectedMachine) });
-      } else if (res) {
-        showEditParamWarning(res.message || "Gagal menyimpan parameter.");
+        if (selectedMachine && offlineDb.parametersByMachine) {
+          const updatedRows = resolveMachineParamRows(selectedMachine);
+          if (updatedRows.length) dataSheet = updatedRows;
+        }
+        onSaveSuccess(curr.rowIndex, newVal, curr.Fungsi_Detail, stateVal);
+        filteredData = computeFilteredData((document.getElementById("searchInput")?.value || "").trim().toLowerCase());
+        renderList();
+      } else {
+        onSaveError(res?.message);
+      }
+    }
+
+    function renderParamHistory(rawJson) {
+      clearTimeout(histParamTimer);
+      histParamTimer = null;
+      const box = document.getElementById("histParamContent");
+      if (!box) return;
+      try {
+        let obj = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson;
+        if (typeof obj === "string") obj = JSON.parse(obj);
+        if (obj && obj.status === "error") { box.innerHTML = `<p style='color:#dc2626;'>${escHtml(obj.message || "Gagal memuat riwayat.")}</p>`; return; }
+        const logs = Array.isArray(obj) ? obj : (obj?.data?.logs || obj?.logs || []);
+        if (!logs.length) { box.innerHTML = "<p style='color:#64748b;'>Belum ada riwayat perubahan.</p>"; return; }
+        box.innerHTML = logs.map(l => `<div class="hist-item"><b>${escHtml(l.waktu ?? "-")}</b> — <span style="color:#1d4ed8;font-weight:700;">${escHtml(l.user ?? "Teknisi")}</span><br>Nilai: <b>${escHtml(l.lama ?? "-")}</b> &rarr; <b style="color:#16a34a;">${escHtml(l.baru ?? "-")}</b>${l.fungsi ? `<div class="hist-note">${escHtml(l.fungsi)}</div>` : ""}</div>`).join("");
+      } catch (e) {
+        box.innerHTML = `<p style='color:#dc2626;'>Gagal memuat riwayat: ${escHtml(e.message)}</p>`;
       }
     }
 
     async function bukaHistory() {
       if (isSaving) return;
-      const item = dataSheet.find(x => x.rowIndex === selectedRowIndex);
-      if (!item) return;
-      const content = document.getElementById("histParamContent");
-      content.innerHTML = "Memuat riwayat dari database...";
+      const curr = getSelected();
+      if (!curr) return;
+      const box = document.getElementById("histParamContent");
+      box.innerHTML = "Memuat riwayat...";
       document.getElementById("modalHistParam").classList.add("active");
       syncNavBridge();
 
-      const isRed = isRedMaterialMode(), eff = getEffectiveMode();
-      let variant = "";
-      if (isRed) {
-        if (isDigiforceOnly) variant = eff;
-        else if (hasFlagK(item) && (eff === "PP" || eff === "ABS")) variant = eff;
-      }
+      clearTimeout(histParamTimer);
+      histParamTimer = setTimeout(() => {
+        const el = document.getElementById("histParamContent");
+        if (el && el.innerHTML.includes("Memuat riwayat")) el.innerHTML = "<p style='color:#dc2626;'>Timeout memuat riwayat.</p>";
+      }, 12000);
 
-      const res = await callApi({ action: "getParamHistory", mesin: targetMesin, param: item.Nama_Recipe, variant }, "Memuat riwayat...", { silentLoader: true });
-      if (res && res.status === "success") {
-        const logs = res.data?.logs || [];
-        content.innerHTML = logs.length
-          ? logs.map(x => `<div class="hist-item"><b>${escHtml(x.waktu)}</b> | Oleh: <b>${escHtml(x.user)}</b><br>Nilai: <del style="color:#ef4444">${escHtml(x.lama)}</del> → <b style="color:#16a34a">${escHtml(x.baru)}</b><div class="hist-note">Info: ${escHtml(x.fungsi || "-")}</div></div>`).join("")
-          : "Belum ada riwayat perubahan untuk parameter ini.";
-      } else {
-        content.innerHTML = "<span style='color:#dc2626;'>Gagal memuat riwayat.</span>";
-      }
+      const res = await callApi({
+        action: "getParamHistory",
+        mesin: curr.Mesin || selectedMachine?.keyword_script || targetMesin,
+        param: curr.Nama_Recipe,
+        variant: isRedMaterialMode() ? getEffectiveMode() : undefined
+      }, "Memuat riwayat...", { silentLoader: true });
+
+      renderParamHistory(res || { status: "error", message: "Tidak ada respon server." });
     }
+
+    window.renderData = renderData;
+    window.renderHistory = renderParamHistory;
+    window.forceCloseEdit = forceCloseEditParam;
+    window.onSaveSuccess = onSaveSuccess;
+    window.onSaveError = onSaveError;
+    window.clearEditWarning = clearEditParamWarning;
   </script>
 </body>
 </html>
