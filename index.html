@@ -205,6 +205,27 @@
     .hidden { display: none !important; }
     .empty-state { text-align: center; padding: 42px 20px; color: var(--muted); font-size: 14px; }
 
+    /* ==================== TUTORIAL SCREEN ==================== */
+    .tut-hero { background: linear-gradient(135deg, #0f766e, #4f46e5); color: #fff; border-radius: 22px; padding: 18px; margin-bottom: 14px; box-shadow: var(--shadow-md); }
+    .tut-hero h3 { font-size: 17px; font-weight: 800; margin-bottom: 4px; }
+    .tut-hero p { font-size: 12.5px; opacity: 0.92; line-height: 1.45; }
+    .tut-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; }
+    .tut-chip { border: 1.5px solid var(--line); background: #fff; color: var(--muted); border-radius: 999px; padding: 7px 12px; font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .tut-chip.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .tut-card { background: #fff; border: 1px solid var(--line); border-radius: 18px; margin-bottom: 10px; overflow: hidden; box-shadow: var(--shadow-sm); }
+    .tut-head { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
+    .tut-head-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .tut-badge { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; background: var(--primary-soft); }
+    .tut-title { font-size: 14px; font-weight: 800; color: var(--ink); }
+    .tut-sub { font-size: 11.5px; color: var(--muted); }
+    .tut-chevron { font-size: 13px; font-weight: 800; color: var(--muted); transition: transform 0.2s; }
+    .tut-card.open .tut-chevron { transform: rotate(180deg); }
+    .tut-body { display: none; padding: 0 16px 15px; border-top: 1px dashed var(--line); font-size: 12.5px; color: #334155; line-height: 1.55; }
+    .tut-card.open .tut-body { display: block; padding-top: 12px; }
+    .tut-steps { padding-left: 18px; margin: 6px 0 10px; }
+    .tut-steps li { margin-bottom: 5px; }
+    .tut-tip { background: #f8fafc; border-left: 3.5px solid var(--success); padding: 9px 11px; border-radius: 10px; font-size: 11.5px; color: #0f172a; }
+
     /* ==================== PARAM DETAIL ==================== */
     #paramDetailScreen {
       --bg-app: #1e88e5;
@@ -799,6 +820,33 @@
         <p>Belum diisi sesuai instruksi.</p>
       </div>
     </div>
+
+    <div id="tutorialScreen" class="hidden">
+      <div class="nav-header">
+        <div class="nav-left"><button class="btn-back" onclick="goHome()">←</button><div class="nav-title">Tutorial Aplikasi</div></div>
+        <button class="btn btn-outline btn-sm" onclick="expandAllTutorial(true)">Buka Semua</button>
+      </div>
+      <div class="section-padding">
+        <div class="tut-hero">
+          <h3>Panduan Cepat KALU</h3>
+          <p>Cara penggunaan tiap menu di aplikasi Sparepart &amp; Machine, aturan hak akses Level 1–3, dan tips sinkronisasi.</p>
+        </div>
+
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchTutorial" class="form-control" placeholder="Cari menu, fitur, atau level..." oninput="renderTutorialCards()">
+        </div>
+
+        <div class="tut-chips" id="tutorialChips">
+          <button type="button" class="tut-chip active" data-tut-cat="ALL" onclick="selectTutorialCat('ALL')">Semua</button>
+          <button type="button" class="tut-chip" data-tut-cat="Akses" onclick="selectTutorialCat('Akses')">Login &amp; Akun</button>
+          <button type="button" class="tut-chip" data-tut-cat="Sparepart" onclick="selectTutorialCat('Sparepart')">Sparepart</button>
+          <button type="button" class="tut-chip" data-tut-cat="Machine" onclick="selectTutorialCat('Machine')">Machine</button>
+        </div>
+
+        <div id="tutorialList"></div>
+      </div>
+    </div>
   </div>
 
   <!-- Modal Konfirmasi Keluar Aplikasi -->
@@ -1039,6 +1087,7 @@
       if (!document.getElementById('inputScreen')?.classList.contains('hidden')) return 'INPUT';
       if (!document.getElementById('outputScreen')?.classList.contains('hidden')) return 'OUTPUT';
       if (!document.getElementById('historyScreen')?.classList.contains('hidden')) return 'HISTORY';
+      if (!document.getElementById('tutorialScreen')?.classList.contains('hidden')) return 'TUTORIAL';
       if (!document.getElementById('placeholderScreen')?.classList.contains('hidden')) return 'PLACEHOLDER';
       if (!document.getElementById('homeScreen')?.classList.contains('hidden')) return 'HOME';
       return 'LOGIN';
@@ -1084,7 +1133,7 @@
       else if (state === 'MODAL_HIST_PARAM') { closeParamModal('modalHistParam'); result = 'HANDLED'; }
       else if (['MODAL_EDIT_ACCOUNT', 'MODAL_EDIT_STOCK', 'MODAL_USE_STOCK', 'MODAL_CHOICE'].includes(state)) { closeModals(); result = 'HANDLED'; }
       else if (state === 'PARAM_DETAIL') { backToMachineList(); result = 'HANDLED'; }
-      else if (['DRAWING', 'PARAM_LIST', 'ACCOUNT', 'USAGE_CHART', 'INPUT', 'OUTPUT', 'HISTORY', 'PLACEHOLDER'].includes(state)) { goHome(); result = 'HANDLED'; }
+      else if (['DRAWING', 'PARAM_LIST', 'ACCOUNT', 'USAGE_CHART', 'INPUT', 'OUTPUT', 'HISTORY', 'TUTORIAL', 'PLACEHOLDER'].includes(state)) { goHome(); result = 'HANDLED'; }
       else { openExitModal(); result = 'CONFIRM_EXIT'; }
       if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
         window.AppInventor.setWebViewString(result);
@@ -1135,7 +1184,7 @@
       if (!msg) { b.classList.add('hidden'); b.innerText = ''; } else { b.classList.remove('hidden'); b.innerText = msg; }
     }
     function hideAllScreens() {
-      ['loginScreen', 'homeScreen', 'drawingScreen', 'usageScreen', 'accountScreen', 'inputScreen', 'outputScreen', 'historyScreen', 'parameterScreen', 'paramDetailScreen', 'placeholderScreen']
+      ['loginScreen', 'homeScreen', 'drawingScreen', 'usageScreen', 'accountScreen', 'inputScreen', 'outputScreen', 'historyScreen', 'parameterScreen', 'paramDetailScreen', 'tutorialScreen', 'placeholderScreen']
         .forEach(id => document.getElementById(id).classList.add('hidden'));
       syncNavBridge();
     }
@@ -1310,12 +1359,141 @@
         document.getElementById('searchMachine').value = ''; renderMachineListFromCache();
       } else if (menu === 'account') {
         openAccountScreen();
+      } else if (menu === 'placeholder' && title === 'Tutorial') {
+        openTutorialScreen();
       } else {
         hideAllScreens(); document.getElementById('placeholderScreen').classList.remove('hidden');
         document.getElementById('placeholderTitle').innerText = title;
         document.getElementById('placeholderHeading').innerText = "Menu " + title;
       }
       syncNavBridge();
+    }
+
+    let tutorialCatFilter = 'ALL';
+    const TUTORIAL_GUIDES = [
+      {
+        cat: 'Akses', icon: '🔐', title: 'Login & Hak Akses Level', sub: 'Level 1, Level 2, Level 3', open: true,
+        steps: [
+          'Masukkan <b>Username</b> &amp; <b>Password</b>, centang <i>Simpan username dan password</i> bila perlu, lalu tekan <b>LOGIN</b>.',
+          '<b>Level 1:</b> Menu <b>Input</b> terkunci (🔒).',
+          '<b>Level 2:</b> Menu <b>Output</b> terkunci (🔒).',
+          '<b>Level 3:</b> Akses penuh termasuk hapus barang dan kelola semua akun.'
+        ],
+        tip: 'Setelah login atau habis update data di spreadsheet, tekan <b>↻ Sync</b> agar cache lokal terbarui.'
+      },
+      {
+        cat: 'Sparepart', icon: '📥', title: 'Menu Input (Jenis & Stok)', sub: 'Tambah Jenis & Input Stock',
+        steps: [
+          'Tab <b>Tambah Jenis</b>: pilih Kategori (Electric/Mechanic/Pneumatic), pilih/tambah Jenis (+ Tambah), isi Nama Barang, atur Minimum Stock, lalu simpan.',
+          'Tab <b>Input Stock</b>: cari barang → tap kartu → pilih <b>Edit &amp; Tambah Stok</b> untuk menambah qty masuk, tanggal, rak, merk, atau keterangan.',
+          'Tombol <b>Hapus Barang</b> hanya muncul untuk Level 3.'
+        ],
+        tip: 'Kartu ber-border merah menandakan stok sudah menyentuh atau di bawah batas Minimum Stock.'
+      },
+      {
+        cat: 'Sparepart', icon: '📤', title: 'Menu Output (Pemakaian)', sub: 'Kurangi stok saat dipakai',
+        steps: [
+          'Pilih tab kategori (Electric, Mechanic, Pneumatic) dan cari sparepart.',
+          'Tap kartu barang → isi <b>Qty Pakai</b> (tidak boleh melebihi stok tersedia) dan kolom <b>Untuk</b> (mesin/keperluan).',
+          'Tekan <b>Konfirmasi Pakai</b> untuk mencatat pemakaian.'
+        ],
+        tip: 'Setiap transaksi output otomatis masuk ke rekap riwayat pemakaian dan grafik.'
+      },
+      {
+        cat: 'Sparepart', icon: '🕒', title: 'Menu History', sub: 'Log Input (+Qty) & Pakai (-Qty)',
+        steps: [
+          'Pindah antara tab <b>History Input</b> (badge hijau +) dan <b>History Pakai</b> (badge merah -).',
+          'Gunakan kolom cari untuk menyaring berdasarkan nama part, PIC, mesin tujuan, atau kategori.'
+        ],
+        tip: 'Berguna untuk audit cepat saat ada selisih stok antar shift.'
+      },
+      {
+        cat: 'Sparepart', icon: '📊', title: 'Menu Chart (Grafik Pemakaian)', sub: 'KPI, Distribusi & Top 10 Part',
+        steps: [
+          'Pilih rentang <b>1 Bulan Terakhir</b> atau <b>3 Bulan Terakhir</b>.',
+          'Saring kategori <b>Semua / Electric / Mechanic / Pneumatic</b>.',
+          'Lihat total qty, jumlah transaksi, distribusi bar per kategori, dan peringkat Top 10 part.'
+        ],
+        tip: 'Kombinasikan dengan stok tersisa di daftar Top 10 untuk merencanakan reorder.'
+      },
+      {
+        cat: 'Machine', icon: '📐', title: 'Menu Drawing', sub: 'Filter Mesin, Station & Preview PDF',
+        steps: [
+          'Pilih <b>Mesin</b> dan <b>Station</b>, lalu ketik kata kunci bila perlu.',
+          'Tap kartu drawing untuk membuka modal <b>Preview PDF</b>.',
+          'Gunakan <b>Buka PDF Penuh</b> untuk layar penuh atau <b>Bagikan WA</b> untuk kirim info drawing.'
+        ],
+        tip: 'Jika thumbnail gagal muncul, kartu tetap bisa dibuka untuk melihat preview PDF.'
+      },
+      {
+        cat: 'Machine', icon: '🎛️', title: 'Menu Parameter', sub: 'Daftar Mesin & HMI Detail',
+        steps: [
+          'Cari mesin aktif → tap kartu untuk masuk ke tampilan HMI sesuai mesin (Digiforce/Assy1 PP &amp; ABS, Husky, Coating, Wittmann, Arburg, dll.).',
+          'Tap baris parameter untuk melihat <b>Fungsi Detail</b> di panel bawah.',
+          'Tekan <b>Edit</b> untuk mengubah nilai/state (Header &amp; Sub-Header terkunci), atau <b>History</b> untuk cek riwayat perubahan.'
+        ],
+        tip: 'Pada mesin material ganda, pastikan pill <b>PP</b> / <b>ABS</b> sesuai sebelum menyimpan.'
+      },
+      {
+        cat: 'Akses', icon: '⚙️', title: 'Setting App (DB_Login)', sub: 'Ubah kredensial & akun tim',
+        steps: [
+          'Level 1 &amp; 2 dapat mengubah username dan password akun sendiri.',
+          'Level 3 dapat mengubah akun siapa saja, mengatur level akses, dan membuat akun baru di tab <b>+ Buat Akun Baru</b>.'
+        ],
+        tip: 'Jika mengubah akun sendiri, kredensial tersimpan otomatis ikut diperbarui.'
+      }
+    ];
+
+    function openTutorialScreen() {
+      hideAllScreens();
+      document.getElementById('tutorialScreen').classList.remove('hidden');
+      document.getElementById('searchTutorial').value = '';
+      tutorialCatFilter = 'ALL';
+      document.querySelectorAll('#tutorialChips .tut-chip').forEach(b => b.classList.toggle('active', b.dataset.tutCat === 'ALL'));
+      renderTutorialCards();
+      syncNavBridge();
+    }
+
+    function selectTutorialCat(cat) {
+      tutorialCatFilter = cat;
+      document.querySelectorAll('#tutorialChips .tut-chip').forEach(b => b.classList.toggle('active', b.dataset.tutCat === cat));
+      renderTutorialCards();
+    }
+
+    function renderTutorialCards() {
+      const q = (document.getElementById('searchTutorial')?.value || '').trim().toLowerCase();
+      const list = TUTORIAL_GUIDES.filter(g => {
+        const matchCat = tutorialCatFilter === 'ALL' || g.cat === tutorialCatFilter;
+        const hay = (g.title + ' ' + g.sub + ' ' + g.steps.join(' ') + ' ' + g.tip).toLowerCase();
+        return matchCat && (!q || hay.includes(q));
+      });
+      const el = document.getElementById('tutorialList');
+      if (!list.length) {
+        el.innerHTML = '<div class="empty-state">Panduan tidak ditemukan.</div>';
+        return;
+      }
+      el.innerHTML = list.map((g, i) => `
+        <div class="tut-card ${g.open || (q && i === 0) ? 'open' : ''}">
+          <div class="tut-head" onclick="this.parentElement.classList.toggle('open')">
+            <div class="tut-head-left">
+              <div class="tut-badge">${g.icon}</div>
+              <div>
+                <div class="tut-title">${g.title}</div>
+                <div class="tut-sub">${g.sub}</div>
+              </div>
+            </div>
+            <div class="tut-chevron">⌄</div>
+          </div>
+          <div class="tut-body">
+            <ol class="tut-steps">${g.steps.map(s => `<li>${s}</li>`).join('')}</ol>
+            <div class="tut-tip">💡 <b>Tips:</b> ${g.tip}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function expandAllTutorial(open) {
+      document.querySelectorAll('#tutorialList .tut-card').forEach(c => c.classList.toggle('open', open));
     }
 
     function closeDrawingModal() {
