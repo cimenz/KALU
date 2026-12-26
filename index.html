@@ -1828,39 +1828,11 @@
       const pdfUrl = buildDrawingPdfUrl(activeDrawing, fid, externalUrl);
       const usePdf = Boolean(pdfUrl) && isPdfDrawingUrl(pdfUrl, activeDrawing);
 
-      if (usePdf) {
-        if (stage) stage.classList.add('pdf-mode');
-        if (zoomControls) {
-          Array.from(zoomControls.children).forEach((el, idx) => {
-            if (idx < 3) el.style.display = 'none';
-          });
-        }
-        if (fsvImg) { fsvImg.removeAttribute('src'); fsvImg.src = ''; }
-        if (pdfFrame) pdfFrame.src = pdfUrl;
-      } else {
-        if (stage) stage.classList.remove('pdf-mode');
-        if (zoomControls) {
-          Array.from(zoomControls.children).forEach((el, idx) => {
-            if (idx < 3) el.style.display = '';
-          });
-        }
-        if (pdfFrame) { pdfFrame.removeAttribute('src'); pdfFrame.src = ''; }
-        fsvImg.onerror = function() {
-          this.onerror = null;
-          if (fid) this.src = `https://drive.google.com/thumbnail?id=${encodeURIComponent(fid)}&sz=w1200`;
-        };
-        fsvImg.src = imgSrc || externalUrl;
-        resetFullscreenZoom();
-      }
-
-      const m = document.getElementById('modalDrawingPreview');
-      if (m) m.classList.remove('active');
-      document.getElementById('fullscreenImageViewer').classList.add('active');
-
+      const targetUrl = pdfUrl || externalUrl;
       if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
-        window.AppInventor.setWebViewString('PDF_OPEN:' + (pdfUrl || externalUrl));
+        window.AppInventor.setWebViewString('PDF_OPEN:' + targetUrl);
       }
-      syncNavBridge();
+      
     }
 
     function closeFullscreenViewer() {
