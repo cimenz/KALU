@@ -543,7 +543,6 @@
             <div>
               <div style="font-size: 12.5px; opacity: 0.85;">Halo,</div>
               <h2 id="displayUsername" style="font-size: 21px; font-weight: 800;">User</h2>
-              <span id="displayLevel" class="user-badge">LEVEL</span>
             </div>
           </div>
           <div class="topbar-actions">
@@ -876,8 +875,8 @@
       </div>
       <div class="section-padding">
         <div class="tut-hero">
-          <h3>Panduan Cepat KALU</h3>
-          <p>Cara penggunaan tiap menu di aplikasi Sparepart &amp; Machine, aturan hak akses Level 1–3, dan tips sinkronisasi.</p>
+          <h3>Panduan Aplikasi KALU</h3>
+          <p>Cara penggunaan tiap menu di aplikasi Sparepart &amp; Machine, dan tips sinkronisasi.</p>
         </div>
 
         <div class="search-box">
@@ -1017,10 +1016,10 @@
   <div class="param-modal-bg" id="modalEditParam" onclick="if(event.target===this && !isSaving)closeParamModal('modalEditParam')">
     <div class="param-modal-box">
       <h3 style="margin-bottom:12px; color:#1d4ed8;">Edit Parameter Mesin</h3>
-      <div class="form-group"><label>PARAMETER / RECIPE (TERKUNCI)</label><input type="text" id="editParamName" class="form-control" readonly></div>
+      <div class="form-group"><label>PARAMETER</label><input type="text" id="editParamName" class="form-control" readonly></div>
       <div class="form-group"><label id="labelEditParamVal">NILAI BARU</label><input type="text" id="editParamVal" class="form-control" oninput="clearEditParamWarning()"></div>
-      <div class="form-group"><label>SATUAN (TERKUNCI)</label><input type="text" id="editParamUnit" class="form-control" readonly></div>
-      <div class="form-group" id="groupEditParamState" style="display:none;"><label>STATE BARU (HUSKY)</label><input type="text" id="editParamState" class="form-control" oninput="clearEditParamWarning()"></div>
+      <div class="form-group"><label>UNIT</label><input type="text" id="editParamUnit" class="form-control" readonly></div>
+      <div class="form-group" id="groupEditParamState" style="display:none;"><label>STATE BARU</label><input type="text" id="editParamState" class="form-control" oninput="clearEditParamWarning()"></div>
       <div class="edit-warn" id="editParamWarning"></div>
       <div class="btn-row">
         <button class="btn btn-outline" type="button" id="btnBatalEditParam" onclick="closeParamModal('modalEditParam')">Batal</button>
@@ -1561,11 +1560,9 @@
     let tutorialCatFilter = 'ALL';
     const TUTORIAL_GUIDES = [
       {
-        cat: 'Akses', icon: '🔐', title: 'Login & Hak Akses Level', sub: 'Level 1, Level 2, Level 3', open: true,
+        cat: 'Akses', icon: '🔐', title: 'Login Screen', sub: '', open: true,
         steps: [
           'Masukkan <b>Username</b> &amp; <b>Password</b>, centang <i>Simpan username dan password</i> bila perlu, lalu tekan <b>LOGIN</b>.',
-          '<b>Level 1 &amp; 2:</b> Aktif/nonaktif menu diatur oleh Level 3 melalui <b>Pengaturan Level</b>.',
-          '<b>Level 3:</b> Akses penuh termasuk hapus barang, kelola semua akun, dan atur izin menu per level.'
         ],
         tip: 'Setelah login atau habis update data di spreadsheet, tekan <b>↻ Sync</b> agar cache lokal terbarui.'
       },
@@ -1885,8 +1882,9 @@
       const title = activeDrawing?.nama_drawing || document.getElementById('drawModalTitle')?.innerText || 'Drawing Image';
       const mesin = activeDrawing?.nama_mesin || '-';
       const station = activeDrawing?.station || '-';
-      const link = activeDrawingUrl || getDrawingImageUrl(activeDrawing, 'w1600');
-      const text = `📐 *Drawing Part - KALU*\n• Nama: ${title}\n• Mesin: ${mesin}\n• Station: ${station}${link ? `\n• Image: ${link}` : ''}`;
+      const fid = activeDrawingFileId || extractDriveFileId(activeDrawingUrl || activeDrawing?.link_image || activeDrawing?.file_id || '');
+      const pdfLink = buildDrawingPdfUrl(activeDrawing, fid, activeDrawingUrl) || activeDrawingUrl || '';
+      const text = `📐 *Drawing Part - KALU*\n• Nama: ${title}\n• Mesin: ${mesin}\n• Station: ${station}${pdfLink ? `\n• PDF: ${pdfLink}` : ''}`;
 
       const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
       if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
@@ -2014,7 +2012,7 @@
       const isLvl3 = lvlNum === 3;
 
       document.getElementById('accBannerTitle').innerText = isLvl3
-        ? "Mode Level 3 — Kontrol Penuh DB_Login"
+        ? "Mode Level 3 — Kontrol Penuh"
         : "Mode Level " + lvlNum + " — Edit Akun Pribadi";
       document.getElementById('accBannerDesc').innerText = isLvl3
         ? "Anda dapat mengubah akun, membuat akun baru, dan mengatur aktif/nonaktif menu Level 1 & 2."
@@ -2103,7 +2101,7 @@
     }
 
     async function loadAccountsFromServer() {
-      const res = await callApi({ action: 'getAccounts', actorUser: currentUser.username, actorPass: currentUser.password }, "Memuat data DB_Login...");
+      const res = await callApi({ action: 'getAccounts', actorUser: currentUser.username, actorPass: currentUser.password }, "Memuat data ...");
       if (res && res.status === 'success') {
         accountListCache = res.data.accounts || [];
         if (res.data.menuPermissions) saveMenuPermissionsLocal(res.data.menuPermissions);
@@ -2561,7 +2559,7 @@
           const eff = getEffectiveMode();
           varBar = `<div class="variant-bar"><span class="variant-label">MATERIAL:</span><button type="button" class="var-pill ${eff==="PP"?"active":""}" onclick="setMode('PP')">PP (C)</button><button type="button" class="var-pill ${eff==="ABS"?"active":""}" onclick="setMode('ABS')">ABS (J)</button></div>`;
         } else if (isRed && isAssy1) {
-          varBar = `<div class="variant-bar"><span class="variant-label">FLAG (K):</span><button type="button" class="var-pill ${activeMode==="ALL"?"active":""}" onclick="setMode('ALL')">All (${cAll})</button><button type="button" class="var-pill ${activeMode==="PP"?"active":""}" onclick="setMode('PP')">PP (${cFlag})</button><button type="button" class="var-pill ${activeMode==="ABS"?"active":""}" onclick="setMode('ABS')">ABS (${cFlag})</button></div>`;
+          varBar = `<div class="variant-bar"><span class="variant-label">FLAG</span><button type="button" class="var-pill ${activeMode==="ALL"?"active":""}" onclick="setMode('ALL')">All (${cAll})</button><button type="button" class="var-pill ${activeMode==="PP"?"active":""}" onclick="setMode('PP')">PP (${cFlag})</button><button type="button" class="var-pill ${activeMode==="ABS"?"active":""}" onclick="setMode('ABS')">ABS (${cFlag})</button></div>`;
         }
         const hdrBadge = (isRed && isAssy1 && activeMode !== "ALL") ? (filteredData.filter(x => getRowKind(x) === "normal").length + ' / ' + cAll + ' Param') : (dataSheet.length + ' Param');
         wrap.innerHTML = `<div class="hmi-frame"><div class="machine-header"><span class="machine-title">${escHtml(targetMesin)}</span><span class="badge-count">${hdrBadge}</span></div><div class="search-bar"><input type="text" id="searchInput" placeholder="Cari parameter..." oninput="filterData()"></div>${varBar}<div class="table-header"><div>PARAMETER</div><div>VALUE</div><div>UNIT</div></div><div class="param-container" id="listContainer"></div></div>`;
@@ -2709,7 +2707,7 @@
       clearEditParamWarning();
       const isRed = isRedMaterialMode(), eff = getEffectiveMode(), col = getTargetColForMode(eff);
       document.getElementById("editParamName").value = curr.Nama_Recipe ?? "";
-      document.getElementById("labelEditParamVal").textContent = isRed ? (col === "J" ? "NILAI BARU (KOLOM J - ABS)" : "NILAI BARU (KOLOM C - PP)") : "NILAI BARU (KOLOM C)";
+      document.getElementById("labelEditParamVal").textContent = isRed ? (col === "J" ? "NILAI BARU" : "NILAI BARU") : "NILAI BARU";
       document.getElementById("editParamVal").value = isRed ? getValByMode(curr, eff) : (curr.Isi_Parameter ?? "");
       document.getElementById("editParamUnit").value = getSatuan(curr) || "-";
       const grp = document.getElementById("groupEditParamState");
