@@ -500,6 +500,28 @@
     .save-lock { display: none; position: fixed; inset: 0; z-index: 20000; background: rgba(15,23,42,0.58); backdrop-filter: blur(2px); align-items: center; justify-content: center; pointer-events: all; touch-action: none; }
     .save-lock.active { display: flex; }
     .save-lock-card { background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 14px; padding: 18px 22px; display: flex; align-items: center; gap: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.45); font-size: 13.5px; font-weight: 600; }
+  
+    /* Datasheet Module Cards & Detail */
+    .ds-group-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .ds-group-card { background: #fff; border-radius: 18px; padding: 14px; border: 1px solid var(--line); box-shadow: var(--shadow-sm); cursor: pointer; display: flex; flex-direction: column; gap: 8px; transition: transform 0.12s; }
+    .ds-group-card:active { transform: scale(0.98); }
+    .ds-group-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .ds-group-icon { width: 38px; height: 38px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; flex-shrink: 0; }
+    .ds-group-count { background: #fef3c7; color: #b45309; font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+    .ds-group-title { font-size: 14.5px; font-weight: 800; color: var(--ink); line-height: 1.25; }
+    .ds-preview-list { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+    .ds-preview-item { font-size: 11px; color: #334155; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 4px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ds-preview-more { font-size: 10.5px; font-weight: 700; color: var(--primary); padding-left: 2px; }
+    .ds-sub-header { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; box-shadow: var(--shadow-sm); }
+    .ds-sub-title { font-size: 14.5px; font-weight: 800; color: var(--ink); }
+    .ds-sub-meta { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+    .ds-cat-section { margin-bottom: 16px; }
+    .ds-cat-banner { display: flex; align-items: center; justify-content: space-between; background: var(--primary-soft); border: 1px solid #c7d2fe; color: #312e81; border-radius: 12px; padding: 8px 12px; margin-bottom: 10px; font-size: 12.5px; font-weight: 800; }
+    .ds-cat-banner span { background: #fff; color: var(--primary); padding: 2px 8px; border-radius: 999px; font-size: 11px; }
+    .ds-chip-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .ds-mini-chip { font-size: 10px; font-weight: 700; background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; padding: 2px 6px; border-radius: 6px; }
+    .ds-mini-chip.station { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .ds-demo-banner { background: #fffbeb; border: 1px dashed #f59e0b; color: #92400e; border-radius: 12px; padding: 8px 12px; font-size: 11.5px; font-weight: 700; margin-bottom: 12px; }
   </style>
 </head>
 <body>
@@ -602,7 +624,7 @@
               <h3>Parameter</h3>
               <p>Daftar mesin aktif</p>
             </div>
-            <div id="cardMenuDatasheet" class="menu-card" onclick="openMenu('placeholder', 'Datasheet')">
+            <div id="cardMenuDatasheet" class="menu-card" onclick="openMenu('datasheet')">
               <div class="menu-icon" style="background:#fef3c7; color:#b45309;">📄</div>
               <h3>Datasheet</h3>
               <p>Dokumentasi teknis</p>
@@ -862,6 +884,32 @@
       </div>
     </div>
 
+    <div id="datasheetScreen" class="hidden">
+      <div class="nav-header">
+        <div class="nav-left">
+          <button class="btn-back" onclick="handleDatasheetBackBtn()">←</button>
+          <div class="nav-title" id="datasheetNavTitle">Datasheet</div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="syncAllFromServer(true)">↻ Sync</button>
+      </div>
+      <div class="section-padding">
+        <div id="dsDemoNotice" class="ds-demo-banner hidden">
+          Mode Contoh (Sheet DB_Datasheet masih kosong — tampilan otomatis mengikuti data asli setelah diisi &amp; Sync).
+        </div>
+        <div class="tabs">
+          <button id="tabDsMerk" class="tab-btn active" onclick="switchDatasheetSort('merk')">Merk</button>
+          <button id="tabDsKategori" class="tab-btn" onclick="switchDatasheetSort('kategori')">Kategori</button>
+          <button id="tabDsMesin" class="tab-btn" onclick="switchDatasheetSort('mesin')">Mesin</button>
+        </div>
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchDatasheet" class="form-control" placeholder="Cari merk, kategori, mesin, atau nama datasheet..." oninput="renderDatasheetView()">
+        </div>
+        <div id="datasheetSummaryInfo" style="font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:10px;">0 datasheet</div>
+        <div id="datasheetContent"></div>
+      </div>
+    </div>
+
     <div id="placeholderScreen" class="hidden">
       <div class="nav-header">
         <div class="nav-left"><button class="btn-back" onclick="goHome()">←</button><div id="placeholderTitle" class="nav-title">Menu</div></div>
@@ -954,6 +1002,28 @@
     <div class="fsv-footer">
       <button type="button" class="btn btn-success" onclick="shareDrawingWhatsApp()">Bagikan WA</button>
       <button type="button" class="btn btn-outline" style="background:#1e293b;color:#f8fafc;border-color:#475569;" onclick="closeFullscreenViewer()">Kembali</button>
+    </div>
+  </div>
+
+  <!-- Modal Datasheet Preview (DB_Datasheet_Master & DB_Datasheet_Map) -->
+  <div id="modalDatasheetPreview" class="modal-backdrop" onclick="if(event.target===this)closeDatasheetModal()">
+    <div class="modal-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;">
+        <div style="min-width:0;flex:1;">
+          <div class="modal-title" id="dsModalTitle" style="margin-bottom:2px;word-break:break-word;">Preview Datasheet</div>
+          <div id="dsModalMeta" style="font-size:11.5px;color:var(--muted);">-</div>
+        </div>
+        <button class="btn btn-outline btn-sm" type="button" onclick="closeDatasheetModal()">✕</button>
+      </div>
+      <div id="dsModalMachines" class="ds-chip-row" style="margin-bottom:10px;"></div>
+      <div class="draw-img-frame" onclick="openDatasheetFullScreen()" style="cursor:zoom-in;">
+        <img id="dsImagePreview" class="draw-img-preview" src="" alt="Preview Datasheet">
+      </div>
+      <div class="draw-actions">
+        <button class="btn btn-primary" type="button" onclick="openDatasheetFullScreen()">Layar Penuh</button>
+        <button class="btn btn-success" type="button" onclick="shareDatasheetWhatsApp()">Bagikan WA</button>
+        <button class="btn btn-outline" type="button" onclick="closeDatasheetModal()">Tutup</button>
+      </div>
     </div>
   </div>
 
@@ -1170,6 +1240,7 @@
       machines: [],
       parametersByMachine: {},
       drawings: [],
+      datasheets: null,
       menuPermissions: cloneDefaultPermissions()
     };
     let currentInputCat = 'Electric';
@@ -1231,7 +1302,7 @@
 
     function saveOfflineDb(syncBundle) {
       if (!syncBundle) return;
-      offlineDb = Object.assign({ parametersByMachine: {}, drawings: [], menuPermissions: menuPermissions }, syncBundle);
+      offlineDb = Object.assign({ parametersByMachine: {}, drawings: [], datasheets: null, menuPermissions: menuPermissions }, syncBundle);
       if (syncBundle.menuPermissions) {
         saveMenuPermissionsLocal(syncBundle.menuPermissions);
       }
@@ -1259,6 +1330,7 @@
       if (document.getElementById('fullscreenImageViewer')?.classList.contains('active')) return 'FULLSCREEN_IMAGE';
       if (document.getElementById('modalExitApp')?.classList.contains('active')) return 'MODAL_EXIT';
       if (document.getElementById('modalDrawingPreview')?.classList.contains('active')) return 'MODAL_DRAWING';
+      if (document.getElementById('modalDatasheetPreview')?.classList.contains('active')) return 'MODAL_DATASHEET';
       if (document.getElementById('modalEditAccount')?.classList.contains('active')) return 'MODAL_EDIT_ACCOUNT';
       if (document.getElementById('modalEditParam')?.classList.contains('active')) return 'MODAL_EDIT_PARAM';
       if (document.getElementById('modalHistParam')?.classList.contains('active')) return 'MODAL_HIST_PARAM';
@@ -1266,6 +1338,7 @@
       if (document.getElementById('modalUseStock')?.classList.contains('active')) return 'MODAL_USE_STOCK';
       if (document.getElementById('modalActionChoice')?.classList.contains('active')) return 'MODAL_CHOICE';
       if (!document.getElementById('drawingScreen')?.classList.contains('hidden')) return 'DRAWING';
+      if (!document.getElementById('datasheetScreen')?.classList.contains('hidden')) return 'DATASHEET';
       if (!document.getElementById('paramDetailScreen')?.classList.contains('hidden')) return 'PARAM_DETAIL';
       if (!document.getElementById('parameterScreen')?.classList.contains('hidden')) return 'PARAM_LIST';
       if (!document.getElementById('accountScreen')?.classList.contains('hidden')) return 'ACCOUNT';
@@ -1316,10 +1389,12 @@
       if (state === 'FULLSCREEN_IMAGE') { closeFullscreenViewer(); result = 'HANDLED'; }
       else if (state === 'MODAL_EXIT') { cancelExitApp(); result = 'HANDLED'; }
       else if (state === 'MODAL_DRAWING') { closeDrawingModal(); result = 'HANDLED'; }
+      else if (state === 'MODAL_DATASHEET') { closeDatasheetModal(); result = 'HANDLED'; }
       else if (state === 'MODAL_EDIT_PARAM') { closeParamModal('modalEditParam'); result = 'HANDLED'; }
       else if (state === 'MODAL_HIST_PARAM') { closeParamModal('modalHistParam'); result = 'HANDLED'; }
       else if (['MODAL_EDIT_ACCOUNT', 'MODAL_EDIT_STOCK', 'MODAL_USE_STOCK', 'MODAL_CHOICE'].includes(state)) { closeModals(); result = 'HANDLED'; }
       else if (state === 'PARAM_DETAIL') { backToMachineList(); result = 'HANDLED'; }
+      else if (state === 'DATASHEET') { handleDatasheetBackBtn(); result = 'HANDLED'; }
       else if (['DRAWING', 'PARAM_LIST', 'ACCOUNT', 'USAGE_CHART', 'INPUT', 'OUTPUT', 'HISTORY', 'TUTORIAL', 'PLACEHOLDER'].includes(state)) { goHome(); result = 'HANDLED'; }
       else { openExitModal(); result = 'CONFIRM_EXIT'; }
       if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
@@ -1351,7 +1426,7 @@
       }
 
       const cached = safeJsonParse(localStorage.getItem(CACHE_KEY));
-      if (cached && cached.jenis) offlineDb = Object.assign({ parametersByMachine: {}, drawings: [] }, cached);
+      if (cached && cached.jenis) offlineDb = Object.assign({ parametersByMachine: {}, drawings: [], datasheets: null }, cached);
       loadMenuPermissions();
 
       hideAllScreens();
@@ -1372,7 +1447,7 @@
       if (!msg) { b.classList.add('hidden'); b.innerText = ''; } else { b.classList.remove('hidden'); b.innerText = msg; }
     }
     function hideAllScreens() {
-      ['loginScreen', 'homeScreen', 'drawingScreen', 'usageScreen', 'accountScreen', 'inputScreen', 'outputScreen', 'historyScreen', 'parameterScreen', 'paramDetailScreen', 'tutorialScreen', 'placeholderScreen']
+      ['loginScreen', 'homeScreen', 'drawingScreen', 'datasheetScreen', 'usageScreen', 'accountScreen', 'inputScreen', 'outputScreen', 'historyScreen', 'parameterScreen', 'paramDetailScreen', 'tutorialScreen', 'placeholderScreen']
         .forEach(id => document.getElementById(id).classList.add('hidden'));
       syncNavBridge();
     }
@@ -1424,6 +1499,7 @@
         if (currentUser) applyRolePermissions();
         if (showMsg) showToast("Database lokal diperbarui!", "success");
         if (!document.getElementById('drawingScreen').classList.contains('hidden')) initDrawingFilters(true);
+        if (!document.getElementById('datasheetScreen').classList.contains('hidden')) renderDatasheetView();
         if (!document.getElementById('usageScreen').classList.contains('hidden')) renderUsageChart();
         if (!document.getElementById('inputScreen').classList.contains('hidden')) {
           const curJenis = document.getElementById('ijJenis')?.value || '';
@@ -1551,6 +1627,8 @@
         document.getElementById('tabRange90').classList.remove('active');
         document.querySelectorAll('#usageScreen .cat-pill').forEach((p, idx) => p.classList.toggle('active', idx === 0));
         renderUsageChart();
+      } else if (menu === 'datasheet') {
+        openDatasheetScreen();
       } else if (menu === 'parameter') {
         hideAllScreens(); document.getElementById('parameterScreen').classList.remove('hidden');
         document.getElementById('searchMachine').value = ''; renderMachineListFromCache();
@@ -1906,6 +1984,442 @@
         window.open(waUrl, '_blank', 'noopener');
       }
     }
+    /* ==================== DATASHEET (DB_Datasheet_Master & DB_Datasheet_Map) ==================== */
+    let datasheetSortMode = 'merk';
+    let datasheetSelectedGroup = null;
+    let activeDatasheet = null;
+
+    const SAMPLE_DATASHEETS = {
+      all: [
+        {
+          doc_id: 'DS_001',
+          nama_datasheet: 'Cylinder DSNU-25-50-PPV-A',
+          kategori: 'Cylinder',
+          merk: 'Festo',
+          drive_id: '',
+          link_preview: '',
+          thumb_url: '',
+          machines: [
+            { mesin: 'KALU Assembly 1', station_note: 'St. 1' },
+            { mesin: 'KALU Assembly 2', station_note: 'St. 6' }
+          ]
+        },
+        {
+          doc_id: 'DS_002',
+          nama_datasheet: 'Compact Cylinder CQ2B32-20D',
+          kategori: 'Cylinder',
+          merk: 'SMC',
+          drive_id: '',
+          link_preview: '',
+          thumb_url: '',
+          machines: [
+            { mesin: 'KALU Assembly 1', station_note: 'St. 4' }
+          ]
+        },
+        {
+          doc_id: 'DS_003',
+          nama_datasheet: 'Solenoid Valve 5/2 CPE14-M1BH',
+          kategori: 'Valve',
+          merk: 'Festo',
+          drive_id: '',
+          link_preview: '',
+          thumb_url: '',
+          machines: [
+            { mesin: 'KALU Assembly 1', station_note: 'St. 2' },
+            { mesin: 'Coating', station_note: 'Valve Bank A' }
+          ]
+        },
+        {
+          doc_id: 'DS_004',
+          nama_datasheet: 'Solenoid Valve SY5120-5LZD',
+          kategori: 'Valve',
+          merk: 'SMC',
+          drive_id: '',
+          link_preview: '',
+          thumb_url: '',
+          machines: [
+            { mesin: 'KALU Assembly 2', station_note: 'St. 3' }
+          ]
+        },
+        {
+          doc_id: 'DS_005',
+          nama_datasheet: 'Photoelectric Sensor E3Z-T61',
+          kategori: 'Sensor',
+          merk: 'Omron',
+          drive_id: '',
+          link_preview: '',
+          thumb_url: '',
+          machines: [
+            { mesin: 'KALU Assembly 1', station_note: 'St. 1' },
+            { mesin: 'Coating', station_note: 'Inlet' }
+          ]
+        },
+        {
+          doc_id: 'DS_006',
+          nama_datasheet: 'Proximity Sensor PR12-4DN',
+          kategori: 'Sensor',
+          merk: 'Autonics',
+          drive_id: '',
+          link_preview: '',
+          thumb_url: '',
+          machines: [
+            { mesin: 'KALU Assembly 1', station_note: 'St. 5' },
+            { mesin: 'KALU Assembly 2', station_note: 'St. 2' }
+          ]
+        }
+      ]
+    };
+
+    function getDatasheetSource() {
+      const ds = offlineDb.datasheets;
+      if (ds && Array.isArray(ds.all) && ds.all.length > 0) {
+        return { bundle: ds, isDemo: false };
+      }
+      const byMesin = {};
+      const byKategori = {};
+      const byMerk = {};
+      SAMPLE_DATASHEETS.all.forEach(item => {
+        (byKategori[item.kategori] = byKategori[item.kategori] || []).push(item);
+        (byMerk[item.merk] = byMerk[item.merk] || []).push(item);
+        (item.machines || []).forEach(m => {
+          (byMesin[m.mesin] = byMesin[m.mesin] || []).push(Object.assign({}, item, {
+            mesin: m.mesin,
+            station_note: m.station_note
+          }));
+        });
+      });
+      return {
+        bundle: { all: SAMPLE_DATASHEETS.all, byMesin, byKategori, byMerk },
+        isDemo: true
+      };
+    }
+
+    function openDatasheetScreen() {
+      hideAllScreens();
+      document.getElementById('datasheetScreen').classList.remove('hidden');
+      datasheetSortMode = 'merk';
+      datasheetSelectedGroup = null;
+      document.getElementById('searchDatasheet').value = '';
+      updateDatasheetTabsUI();
+      renderDatasheetView();
+      syncNavBridge();
+    }
+
+    function updateDatasheetTabsUI() {
+      document.getElementById('tabDsMerk').classList.toggle('active', datasheetSortMode === 'merk');
+      document.getElementById('tabDsKategori').classList.toggle('active', datasheetSortMode === 'kategori');
+      document.getElementById('tabDsMesin').classList.toggle('active', datasheetSortMode === 'mesin');
+      const titleEl = document.getElementById('datasheetNavTitle');
+      if (titleEl) {
+        titleEl.innerText = datasheetSelectedGroup ? datasheetSelectedGroup : 'Datasheet';
+      }
+    }
+
+    function switchDatasheetSort(mode) {
+      datasheetSortMode = mode;
+      datasheetSelectedGroup = null;
+      document.getElementById('searchDatasheet').value = '';
+      updateDatasheetTabsUI();
+      renderDatasheetView();
+    }
+
+    function selectDatasheetGroup(groupName) {
+      datasheetSelectedGroup = groupName;
+      document.getElementById('searchDatasheet').value = '';
+      updateDatasheetTabsUI();
+      renderDatasheetView();
+    }
+
+    function handleDatasheetBackBtn() {
+      if (datasheetSelectedGroup) {
+        datasheetSelectedGroup = null;
+        document.getElementById('searchDatasheet').value = '';
+        updateDatasheetTabsUI();
+        renderDatasheetView();
+      } else {
+        goHome();
+      }
+    }
+
+    function sortAlphaId(a, b) {
+      return String(a || '').localeCompare(String(b || ''), 'id', { sensitivity: 'base' });
+    }
+
+    function sortDatasheetCategoryOrder(catA, catB) {
+      const priority = { sensor: 1, valve: 2, cylinder: 3 };
+      const pa = priority[String(catA || '').trim().toLowerCase()] || 99;
+      const pb = priority[String(catB || '').trim().toLowerCase()] || 99;
+      if (pa !== pb) return pa - pb;
+      return sortAlphaId(catA, catB);
+    }
+
+    function getDatasheetThumbUrl(item, size = 'w600') {
+      if (!item) return '';
+      const raw = String(item.thumb_url || '').trim();
+      if (raw) {
+        const norm = normalizeDriveImageUrl(raw);
+        if (norm && norm.includes('sz=w600') && size !== 'w600') return norm.replace('sz=w600', 'sz=' + size);
+        return norm;
+      }
+      const fid = extractDriveFileId(item.drive_id || item.link_preview) || String(item.drive_id || '').trim();
+      return fid ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(fid)}&sz=${size}` : '';
+    }
+
+    function renderDatasheetItemCard(item, showStationBadge = false) {
+      const thumb = getDatasheetThumbUrl(item, 'w600');
+      const machines = Array.isArray(item.machines) ? item.machines : [];
+      const chipsHtml = showStationBadge
+        ? `<span class="ds-mini-chip station">📍 ${escHtml(item.station_note || '-')}</span><span class="ds-mini-chip">${escHtml(item.merk || '-')}</span>`
+        : `<span class="ds-mini-chip">${escHtml(item.merk || '-')}</span><span class="ds-mini-chip">${escHtml(item.kategori || '-')}</span>` +
+          machines.slice(0, 2).map(m => `<span class="ds-mini-chip station">${escHtml(m.mesin)}${m.station_note && m.station_note !== '-' ? ' (' + escHtml(m.station_note) + ')' : ''}</span>`).join('');
+
+      return `<div class="drawing-card" onclick="openDatasheetPreview('${escHtml(item.doc_id)}', '${escHtml(item.station_note || '')}')">
+        <div class="drawing-thumb-wrap">
+          <span class="drawing-station-tag">${escHtml(item.doc_id || 'PDF')}</span>
+          ${thumb ? `<img class="drawing-thumb" src="${escHtml(thumb)}" alt="${escHtml(item.nama_datasheet)}" loading="lazy" onerror="this.outerHTML='<div class=\'drawing-fallback\'>📄 PDF</div>'">` : `<div class="drawing-fallback">📄 PDF</div>`}
+        </div>
+        <div class="drawing-body">
+          <div class="drawing-title">${escHtml(item.nama_datasheet)}</div>
+          <div class="ds-chip-row">${chipsHtml}</div>
+        </div>
+      </div>`;
+    }
+
+    function renderDatasheetView() {
+      const { bundle, isDemo } = getDatasheetSource();
+      const noticeEl = document.getElementById('dsDemoNotice');
+      if (noticeEl) noticeEl.classList.toggle('hidden', !isDemo);
+
+      const q = (document.getElementById('searchDatasheet')?.value || '').trim().toLowerCase();
+      const infoEl = document.getElementById('datasheetSummaryInfo');
+      const container = document.getElementById('datasheetContent');
+      updateDatasheetTabsUI();
+
+      // Jika user mengetik di search bar saat di halaman depan, tampilkan hasil pencarian langsung
+      if (!datasheetSelectedGroup && q) {
+        const matched = (bundle.all || []).filter(d => {
+          const mStr = (d.machines || []).map(m => `${m.mesin} ${m.station_note}`).join(' ');
+          return `${d.doc_id} ${d.nama_datasheet} ${d.merk} ${d.kategori} ${mStr}`.toLowerCase().includes(q);
+        }).sort((a, b) => sortAlphaId(a.nama_datasheet, b.nama_datasheet));
+
+        infoEl.innerText = `${matched.length} hasil pencarian   •   Time Sync: ${offlineDb.syncedAt || '-'}`;
+        if (!matched.length) {
+          container.innerHTML = '<div class="empty-state">Datasheet tidak ditemukan.</div>';
+          return;
+        }
+        container.innerHTML = `<div class="drawing-grid">${matched.map(it => renderDatasheetItemCard(it, false)).join('')}</div>`;
+        return;
+      }
+
+      // LEVEL 1: Tampilan Card Group (Merk A-Z / Kategori A-Z / Mesin A-Z)
+      if (!datasheetSelectedGroup) {
+        const groupMap = datasheetSortMode === 'merk'
+          ? (bundle.byMerk || {})
+          : datasheetSortMode === 'kategori'
+            ? (bundle.byKategori || {})
+            : (bundle.byMesin || {});
+
+        const keys = Object.keys(groupMap).sort(sortAlphaId);
+        const modeLabel = datasheetSortMode === 'merk' ? 'merk' : datasheetSortMode === 'kategori' ? 'kategori' : 'mesin';
+        infoEl.innerText = `${keys.length} ${modeLabel}   •   Time Sync: ${offlineDb.syncedAt || '-'}`;
+
+        if (!keys.length) {
+          container.innerHTML = `<div class="empty-state">Belum ada data ${modeLabel} di DB_Datasheet.</div>`;
+          return;
+        }
+
+        container.innerHTML = `<div class="ds-group-grid">${keys.map(k => {
+          const items = (groupMap[k] || []).slice().sort((a, b) => sortAlphaId(a.nama_datasheet, b.nama_datasheet));
+          const iconTxt = datasheetSortMode === 'merk' ? '🏷️' : datasheetSortMode === 'kategori' ? '📂' : '🏭';
+
+          let previewLines = [];
+          if (datasheetSortMode === 'merk') {
+            previewLines = items.slice(0, 3).map(it => `${it.nama_datasheet}`);
+          } else if (datasheetSortMode === 'kategori') {
+            const brands = [...new Set(items.map(it => it.merk).filter(Boolean))].sort(sortAlphaId);
+            previewLines = brands.slice(0, 3).map(b => `${b} (${items.filter(x => x.merk === b).length})`);
+          } else {
+            const cats = [...new Set(items.map(it => it.kategori).filter(Boolean))].sort(sortDatasheetCategoryOrder);
+            previewLines = cats.slice(0, 3).map(c => `${c} (${items.filter(x => x.kategori === c).length})`);
+          }
+
+          const moreCount = datasheetSortMode === 'merk'
+            ? Math.max(0, items.length - 3)
+            : datasheetSortMode === 'kategori'
+              ? Math.max(0, [...new Set(items.map(it => it.merk).filter(Boolean))].length - 3)
+              : Math.max(0, [...new Set(items.map(it => it.kategori).filter(Boolean))].length - 3);
+
+          return `<div class="ds-group-card" onclick="selectDatasheetGroup('${escHtml(k)}')">
+            <div class="ds-group-top">
+              <div class="ds-group-icon">${iconTxt}</div>
+              <span class="ds-group-count">${items.length} file</span>
+            </div>
+            <div class="ds-group-title">${escHtml(k)}</div>
+            <div class="ds-preview-list">
+              ${previewLines.map(txt => `<div class="ds-preview-item">${escHtml(txt)}</div>`).join('')}
+              ${moreCount > 0 ? `<div class="ds-preview-more">+${moreCount} lainnya...</div>` : ''}
+            </div>
+          </div>`;
+        }).join('')}</div>`;
+        return;
+      }
+
+      // LEVEL 2: Detail di dalam Card terpilih
+      const groupMap = datasheetSortMode === 'merk'
+        ? (bundle.byMerk || {})
+        : datasheetSortMode === 'kategori'
+          ? (bundle.byKategori || {})
+          : (bundle.byMesin || {});
+
+      let items = (groupMap[datasheetSelectedGroup] || []).slice();
+      if (q) {
+        items = items.filter(it =>
+          `${it.doc_id} ${it.nama_datasheet} ${it.merk} ${it.kategori} ${it.station_note || ''}`.toLowerCase().includes(q)
+        );
+      }
+
+      const backHeader = `<div class="ds-sub-header">
+        <div>
+          <div class="ds-sub-title">${escHtml(datasheetSelectedGroup)}</div>
+          <div class="ds-sub-meta">${items.length} datasheet tersedia</div>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="handleDatasheetBackBtn()">← Semua ${datasheetSortMode === 'merk' ? 'Merk' : datasheetSortMode === 'kategori' ? 'Kategori' : 'Mesin'}</button>
+      </div>`;
+
+      infoEl.innerText = `${items.length} datasheet   •   Time Sync: ${offlineDb.syncedAt || '-'}`;
+
+      if (!items.length) {
+        container.innerHTML = backHeader + '<div class="empty-state">Tidak ada datasheet yang cocok.</div>';
+        return;
+      }
+
+      // Sort by Mesin: urut per kategori (Sensor A-Z, Valve A-Z, Cylinder A-Z, dst.) dan di dalam tiap kategori urut nama A-Z
+      if (datasheetSortMode === 'mesin') {
+        const byCat = {};
+        items.forEach(it => {
+          const c = it.kategori || 'Lainnya';
+          (byCat[c] = byCat[c] || []).push(it);
+        });
+        const sortedCats = Object.keys(byCat).sort(sortDatasheetCategoryOrder);
+        const sectionsHtml = sortedCats.map(cat => {
+          const catItems = byCat[cat].sort((a, b) => sortAlphaId(a.nama_datasheet, b.nama_datasheet));
+          return `<div class="ds-cat-section">
+            <div class="ds-cat-banner">${escHtml(cat)}<span>${catItems.length} item</span></div>
+            <div class="drawing-grid">${catItems.map(it => renderDatasheetItemCard(it, true)).join('')}</div>
+          </div>`;
+        }).join('');
+        container.innerHTML = backHeader + sectionsHtml;
+        return;
+      }
+
+      // Sort by Merk atau Kategori: daftar card item urut A-Z
+      items.sort((a, b) => sortAlphaId(a.nama_datasheet, b.nama_datasheet));
+      container.innerHTML = backHeader + `<div class="drawing-grid">${items.map(it => renderDatasheetItemCard(it, false)).join('')}</div>`;
+    }
+
+    function openDatasheetPreview(docId, stationContext = '') {
+      const { bundle } = getDatasheetSource();
+      const item = (bundle.all || []).find(d => String(d.doc_id) === String(docId));
+      if (!item) return;
+
+      const fid = extractDriveFileId(item.drive_id || item.link_preview || item.thumb_url) || String(item.drive_id || '').trim();
+      const thumbUrl = getDatasheetThumbUrl(item, 'w1600');
+      const pdfUrl = item.link_preview || (fid ? `https://drive.google.com/file/d/${encodeURIComponent(fid)}/preview` : '');
+
+      activeDatasheet = Object.assign({}, item, {
+        file_id: fid,
+        link_preview: pdfUrl,
+        station_context: stationContext
+      });
+      activeDrawing = {
+        nama_drawing: item.nama_datasheet,
+        nama_mesin: datasheetSortMode === 'mesin' && datasheetSelectedGroup ? datasheetSelectedGroup : (item.merk || '-'),
+        station: stationContext || item.kategori || '-',
+        file_id: fid,
+        link_preview: pdfUrl,
+        link_image: thumbUrl
+      };
+      activeDrawingFileId = fid;
+      activeDrawingUrl = pdfUrl || thumbUrl;
+
+      document.getElementById('dsModalTitle').innerText = item.nama_datasheet || 'Datasheet';
+      document.getElementById('dsModalMeta').innerText = `${item.doc_id} • Merk: ${item.merk} • Kategori: ${item.kategori}`;
+
+      const machWrap = document.getElementById('dsModalMachines');
+      const machines = Array.isArray(item.machines) ? item.machines : [];
+      machWrap.innerHTML = machines.length
+        ? machines.map(m => `<span class="ds-mini-chip station">🏭 ${escHtml(m.mesin)} (${escHtml(m.station_note || '-')})</span>`).join('')
+        : '<span class="ds-mini-chip">Belum di-mapping ke mesin</span>';
+
+      const img = document.getElementById('dsImagePreview');
+      img.onerror = function() {
+        this.onerror = null;
+        if (fid) this.src = `https://drive.google.com/thumbnail?id=${encodeURIComponent(fid)}&sz=w1000`;
+      };
+      img.src = thumbUrl;
+
+      document.getElementById('modalDatasheetPreview').classList.add('active');
+      syncNavBridge();
+    }
+
+    function closeDatasheetModal() {
+      const m = document.getElementById('modalDatasheetPreview');
+      if (m) m.classList.remove('active');
+      const img = document.getElementById('dsImagePreview');
+      if (img) {
+        img.removeAttribute('src');
+        img.src = '';
+      }
+      activeDatasheet = null;
+      if (!document.getElementById('modalDrawingPreview')?.classList.contains('active') &&
+          !document.getElementById('fullscreenImageViewer')?.classList.contains('active')) {
+        activeDrawing = null;
+        activeDrawingFileId = '';
+        activeDrawingUrl = '';
+      }
+      syncNavBridge();
+    }
+
+    function openDatasheetFullScreen() {
+      if (!activeDatasheet) return;
+      const fid = activeDatasheet.file_id || extractDriveFileId(activeDatasheet.drive_id || activeDatasheet.link_preview || '');
+      const pdfUrl = activeDatasheet.link_preview || (fid ? `https://drive.google.com/file/d/${encodeURIComponent(fid)}/preview` : '');
+      const targetUrl = pdfUrl || activeDrawingUrl;
+      if (!targetUrl) return showToast('Link PDF belum diisi di DB_Datasheet_Master', 'error');
+
+      if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
+        window.AppInventor.setWebViewString('PDF_OPEN:' + targetUrl);
+      } else {
+        window.open(targetUrl, '_blank', 'noopener');
+      }
+    }
+
+    function shareDatasheetWhatsApp() {
+      if (!activeDatasheet) return;
+      const title = activeDatasheet.nama_datasheet || 'Datasheet';
+      const merk = activeDatasheet.merk || '-';
+      const kat = activeDatasheet.kategori || '-';
+      const machines = (activeDatasheet.machines || []).map(m => `${m.mesin} (${m.station_note || '-'})`).join(', ') || '-';
+      const pdfLink = activeDatasheet.link_preview || activeDrawingUrl || '';
+      const text = `📄 *Datasheet - KALU*
+• Nama: ${title}
+• Merk: ${merk}
+• Kategori: ${kat}
+• Mesin: ${machines}${pdfLink ? `
+• PDF: ${pdfLink}` : ''}`;
+
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+      if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
+        window.AppInventor.setWebViewString('SHARE_WA:' + encodeURIComponent(text));
+        return;
+      }
+      if (navigator.share) {
+        navigator.share({ title, text, url: pdfLink || undefined }).catch(() => window.open(waUrl, '_blank', 'noopener'));
+      } else {
+        window.open(waUrl, '_blank', 'noopener');
+      }
+    }
+
 
     function computeLocalUsageAnalytics(days) {
       const catalogMap = {};
