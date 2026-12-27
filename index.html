@@ -589,7 +589,7 @@
         <div class="category-section">
           <div class="category-header">
             <div class="category-title"><span>🏭</span> Machine</div>
-            <span class="category-pill">2 Menu</span>
+            <span class="category-pill">3 Menu</span>
           </div>
           <div class="menu-grid">
             <div id="cardMenuDrawing" class="menu-card" onclick="openMenu('drawing')">
@@ -601,6 +601,11 @@
               <div class="menu-icon" style="background:#e0f2fe; color:#0284c7;">🎛️</div>
               <h3>Parameter</h3>
               <p>Daftar mesin aktif</p>
+            </div>
+            <div id="cardMenuDatasheet" class="menu-card" onclick="openMenu('placeholder', 'Datasheet')">
+              <div class="menu-icon" style="background:#fef3c7; color:#b45309;">📄</div>
+              <h3>Datasheet</h3>
+              <p>Dokumentasi teknis</p>
             </div>
           </div>
         </div>
@@ -1055,13 +1060,14 @@
       { key: "usage", label: "Chart", desc: "Grafik pemakaian part", cardId: "cardMenuUsage" },
       { key: "drawing", label: "Drawing", desc: "Skema & part mesin", cardId: "cardMenuDrawing" },
       { key: "parameter", label: "Parameter", desc: "Daftar mesin aktif", cardId: "cardMenuParameter" },
+      { key: "datasheet", label: "Datasheet", desc: "Dokumentasi teknis", cardId: "cardMenuDatasheet" },
       { key: "note", label: "Note", desc: "Catatan kerja", cardId: "cardMenuNote" },
       { key: "tutorial", label: "Tutorial", desc: "Panduan singkat", cardId: "cardMenuTutorial" }
     ];
 
     const DEFAULT_MENU_PERMISSIONS = {
-      1: { input: false, output: true, history: true, usage: true, drawing: true, parameter: true, note: true, tutorial: true },
-      2: { input: true, output: false, history: true, usage: true, drawing: true, parameter: true, note: true, tutorial: true }
+      1: { input: false, output: true, history: true, usage: true, drawing: true, parameter: true, datasheet: true, note: true, tutorial: true },
+      2: { input: true, output: false, history: true, usage: true, drawing: true, parameter: true, datasheet: true, note: true, tutorial: true }
     };
 
     let menuPermissions = cloneDefaultPermissions();
@@ -1126,7 +1132,10 @@
 
     function resolveMenuKey(menu, title = "") {
       if (menu === "placeholder") {
-        return String(title || "").trim().toLowerCase() === "tutorial" ? "tutorial" : "note";
+        const t = String(title || "").trim().toLowerCase();
+        if (t === "tutorial") return "tutorial";
+        if (t === "datasheet") return "datasheet";
+        return "note";
       }
       return menu;
     }
