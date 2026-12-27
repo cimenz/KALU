@@ -1127,12 +1127,7 @@
   </div>
 
   <script>
-    const SCRIPT_URL = String(
-      window.__KALU_SCRIPT_URL__ ||
-      document.querySelector('meta[name="kalu-api-url"]')?.getAttribute('content') ||
-      localStorage.getItem('kalu_api_url') ||
-      ""
-    ).trim();
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwHlTU_BIPYMMYl6bhJsXXfaJ5FkSc4O_pp_k5DhZcTTiN94LYjrSN93k-9Oje47VTL/exec";
     const CACHE_KEY = "kalu_offline_db_v1";
     const PERM_CACHE_KEY = "kalu_menu_permissions_v1";
 
@@ -1480,18 +1475,12 @@
     async function callApi(payload, loadingMsg = "Menyimpan ke spreadsheet...", opts = {}) {
       const silentLoader = Boolean(opts.silentLoader);
       setDebug('');
-      if (!SCRIPT_URL) {
-        if (!silentLoader) hideLoader();
-        setDebug("SCRIPT_URL belum dikonfigurasi (set meta[name=kalu-api-url] atau localStorage kalu_api_url).");
-        showToast("URL API belum dikonfigurasi", "error");
-        return null;
-      }
       if (!silentLoader) showLoader(loadingMsg);
       try {
         const res = await fetch(SCRIPT_URL, {
           method: 'POST', cache: 'no-store', redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(Object.assign({}, payload, currentUser && !payload.actorUser ? { actorUser: currentUser.username, actorPass: currentUser.password } : {}))
+          body: JSON.stringify(payload)
         });
         const text = await res.text();
         if (!silentLoader) hideLoader();
@@ -1559,7 +1548,7 @@
           levelLabel: res.data.levelLabel || ("Level " + lvlNum)
         };
         if (res.data.menuPermissions) saveMenuPermissionsLocal(res.data.menuPermissions);
-        if (remember) localStorage.setItem('kalu_saved_creds', JSON.stringify({ username }));
+        if (remember) localStorage.setItem('kalu_saved_creds', JSON.stringify({ username, password }));
         else localStorage.removeItem('kalu_saved_creds');
         showToast("Selamat datang, " + currentUser.username + "!", "success");
         showHomeScreen();
@@ -2660,7 +2649,7 @@
         return `<div class="account-card ${isSelf ? 'is-self' : ''}">
           <div>
             <div style="font-weight:800; font-size:15px;">${escHtml(acc.username)} ${isSelf ? '<span style="font-size:11px; color:#4f46e5;">(Anda)</span>' : ''}</div>
-            <div style="font-size:12px; color:var(--muted); margin-top:2px;">Password: <b>••••••••</b></div>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">Password: <b>${escHtml(acc.password)}</b></div>
             <span class="acc-badge ${badgeCls}">${escHtml(acc.levelLabel)}</span>
           </div>
           <button class="btn btn-primary btn-sm" onclick="openEditAccountModal(${idx})">✏️ Ubah</button>
@@ -2675,7 +2664,7 @@
       document.getElementById('modalEditAccTitle').innerText = isLvl3 ? ("Ubah Akun: " + acc.username) : "Ubah Username & Password Anda";
       document.getElementById('editAccRowIndex').value = acc.rowIndex;
       document.getElementById('editAccUsername').value = acc.username;
-      document.getElementById('editAccPassword').value = ''; document.getElementById('editAccPassword').placeholder = 'Masukkan password baru';
+      document.getElementById('editAccPassword').value = acc.password;
       document.getElementById('groupEditAccLevel').classList.toggle('hidden', !isLvl3);
       document.getElementById('editAccLevel').value = String(acc.levelNum || 1);
       document.getElementById('modalEditAccount').classList.add('active');
@@ -2702,7 +2691,7 @@
           const upd = res.data.account;
           currentUser = Object.assign({}, currentUser, upd);
           if (localStorage.getItem('kalu_saved_creds')) {
-            localStorage.setItem('kalu_saved_creds', JSON.stringify({ username: upd.username }));
+            localStorage.setItem('kalu_saved_creds', JSON.stringify({ username: upd.username, password: upd.password }));
           }
           document.getElementById('loginUser').value = upd.username;
           document.getElementById('loginPass').value = upd.password;
@@ -2901,20 +2890,9 @@
     }
     function filterHistoryList() { renderHistoryFromCache(); }
 
-    function isSafeHttpUrl(url) {
-      const s = String(url || '').trim();
-      if (!s) return false;
-      try {
-        const u = new URL(s, window.location.origin);
-        return u.protocol === 'https:' || u.protocol === 'http:';
-      } catch (_) {
-        return false;
-      }
-    }
-
     function normalizeDriveImageUrl(url) {
       const clean = String(url || '').trim();
-      if (!clean || !isSafeHttpUrl(clean)) return '';
+      if (!clean) return '';
       const m = clean.match(/\/d\/([a-zA-Z0-9_-]+)/) || clean.match(/[?&]id=([a-zA-Z0-9_-]+)/);
       if (m && clean.includes('drive.google.com')) return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w600`;
       return clean;
