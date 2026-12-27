@@ -1573,7 +1573,7 @@
       hideAllScreens();
       document.getElementById('homeScreen').classList.remove('hidden');
       document.getElementById('displayUsername').innerText = currentUser.username;
-      document.getElementById('displayLevel').innerText = currentUser.levelLabel || ("Level " + currentUser.levelNum);
+      const lvlEl = document.getElementById('displayLevel'); if (lvlEl) lvlEl.innerText = currentUser.levelLabel || ("Level " + currentUser.levelNum);
       document.getElementById('lastSyncText').innerText = "Sync: " + (offlineDb.syncedAt || "-");
       applyRolePermissions();
       syncNavBridge();
