@@ -500,7 +500,7 @@
     .save-lock { display: none; position: fixed; inset: 0; z-index: 20000; background: rgba(15,23,42,0.58); backdrop-filter: blur(2px); align-items: center; justify-content: center; pointer-events: all; touch-action: none; }
     .save-lock.active { display: flex; }
     .save-lock-card { background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 14px; padding: 18px 22px; display: flex; align-items: center; gap: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.45); font-size: 13.5px; font-weight: 600; }
-  
+
     /* Datasheet Module Cards & Detail (Locked Mobile Width + Ellipsis) */
     #datasheetScreen { width: 100%; max-width: 100%; overflow-x: clip; }
     #datasheetScreen .section-padding,
@@ -620,7 +620,7 @@
         <div class="category-section">
           <div class="category-header">
             <div class="category-title"><span>🏭</span> Machine</div>
-            <span class="category-pill">3 Menu</span>
+            <span class="category-pill">4 Menu</span>
           </div>
           <div class="menu-grid">
             <div id="cardMenuDrawing" class="menu-card" onclick="openMenu('drawing')">
@@ -637,6 +637,11 @@
               <div class="menu-icon" style="background:#fef3c7; color:#b45309;">📄</div>
               <h3>Datasheet</h3>
               <p>Dokumentasi teknis</p>
+            </div>
+            <div id="cardMenuSchematic" class="menu-card" onclick="openMenu('schematic')">
+              <div class="menu-icon" style="background:#dcfce7; color:#0f766e;">⚡</div>
+              <h3>Schematic</h3>
+              <p>Diagram kelistrikan</p>
             </div>
           </div>
         </div>
@@ -664,6 +669,17 @@
             </div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <div id="schematicScreen" class="hidden">
+      <div class="nav-header">
+        <div class="nav-left"><button class="btn-back" onclick="goHome()">←</button><div class="nav-title">Schematic</div></div>
+      </div>
+      <div class="empty-state" style="margin-top: 70px;">
+        <div style="font-size: 46px; margin-bottom: 10px;">⚡</div>
+        <h3 style="color: var(--ink); margin-bottom: 6px;">Menu Schematic</h3>
+        <p>Belum diisi (dalam persiapan).</p>
       </div>
     </div>
 
@@ -1132,22 +1148,23 @@
     const CACHE_KEY = "kalu_offline_db_v1";
     const PERM_CACHE_KEY = "kalu_menu_permissions_v1";
 
-    // Sinkron dengan sheet DB_Level (kolom menu: input, output, history, usage, drawing, parameter, datasheet, note, tutorial)
+    // Sinkron dengan sheet DB_Level (kolom menu: input, output, history, usage, drawing, parameter, datasheet, schematic, note, tutorial)
     const MENU_PERMISSION_ITEMS = [
       { key: "input", label: "Input", desc: "DB_Level: input", cardId: "cardMenuInput" },
       { key: "output", label: "Output", desc: "DB_Level: output", cardId: "cardMenuOutput" },
       { key: "history", label: "History", desc: "DB_Level: history", cardId: "cardMenuHistory" },
-      { key: "usage", label: "Chart", desc: "DB_Level: usage", cardId: "cardMenuUsage" },
+      { key: "usage", label: "Chart", desc: "DB_Level: chart / usage", cardId: "cardMenuUsage" },
       { key: "drawing", label: "Drawing", desc: "DB_Level: drawing", cardId: "cardMenuDrawing" },
       { key: "parameter", label: "Parameter", desc: "DB_Level: parameter", cardId: "cardMenuParameter" },
       { key: "datasheet", label: "Datasheet", desc: "DB_Level: datasheet", cardId: "cardMenuDatasheet" },
+      { key: "schematic", label: "Schematic", desc: "DB_Level: schematic", cardId: "cardMenuSchematic" },
       { key: "note", label: "Note", desc: "DB_Level: note", cardId: "cardMenuNote" },
       { key: "tutorial", label: "Tutorial", desc: "DB_Level: tutorial", cardId: "cardMenuTutorial" }
     ];
 
     const DEFAULT_MENU_PERMISSIONS = {
-      1: { input: false, output: true, history: true, usage: true, drawing: true, parameter: true, datasheet: true, note: true, tutorial: true },
-      2: { input: true, output: false, history: true, usage: true, drawing: true, parameter: true, datasheet: true, note: true, tutorial: true }
+      1: { input: false, output: true, history: true, usage: true, drawing: true, parameter: true, datasheet: true, schematic: false, note: true, tutorial: true },
+      2: { input: true, output: false, history: true, usage: true, drawing: true, parameter: true, datasheet: true, schematic: false, note: true, tutorial: true }
     };
 
     let menuPermissions = cloneDefaultPermissions();
@@ -1160,6 +1177,11 @@
       };
     }
 
+    function normalizeMenuKeyFromDb(rawKey) {
+      const k = String(rawKey || "").trim().toLowerCase();
+      if (k === "chart") return "usage";
+      return k;
+    }
 
     function extractDbLevelPermissions(payload) {
       if (!payload || typeof payload !== "object") return null;
@@ -1168,15 +1190,25 @@
       if (Array.isArray(raw)) {
         const out = cloneDefaultPermissions();
         raw.forEach(row => {
+          if (!row || typeof row !== "object") return;
+          const menuKey = normalizeMenuKeyFromDb(row.menu ?? row.Menu ?? row.key);
+          if (!MENU_PERMISSION_ITEMS.some(m => m.key === menuKey)) return;
+
+          if (row.level_1 !== undefined || row.level_2 !== undefined) {
+            if (row.level_1 !== undefined) {
+              out[1][menuKey] = Number(row.level_1) === 1 || row.level_1 === true || String(row.level_1).toLowerCase() === "true";
+            }
+            if (row.level_2 !== undefined) {
+              out[2][menuKey] = Number(row.level_2) === 1 || row.level_2 === true || String(row.level_2).toLowerCase() === "true";
+            }
+            return;
+          }
+
           const lvl = resolveLevelNumber(row.level ?? row.Level ?? row.role);
           if (lvl !== 1 && lvl !== 2) return;
-          const menuKey = String(row.menu ?? row.Menu ?? row.key ?? "").trim().toLowerCase();
-          if (!menuKey) return;
           const valRaw = row.enabled ?? row.Enabled ?? row.allow ?? row.Allow ?? row.status ?? row.aktif;
           const enabled = (typeof valRaw === "boolean") ? valRaw : !["0","false","off","no","disabled","lock","locked","tidak"].includes(String(valRaw ?? "").trim().toLowerCase());
-          if (MENU_PERMISSION_ITEMS.some(m => m.key === menuKey)) {
-            out[lvl][menuKey] = enabled;
-          }
+          out[lvl][menuKey] = enabled;
         });
         return out;
       }
@@ -1191,6 +1223,7 @@
         if (src && typeof src === "object") {
           MENU_PERMISSION_ITEMS.forEach(m => {
             if (typeof src[m.key] === "boolean") base[lvl][m.key] = src[m.key];
+            else if (m.key === "usage" && typeof src.chart === "boolean") base[lvl][m.key] = src.chart;
           });
         }
       });
@@ -1226,6 +1259,16 @@
       };
     }
 
+    function buildDbLevelPayloadArray(perms) {
+      const snap = normalizeMenuPermissions(perms);
+      return MENU_PERMISSION_ITEMS.map(m => ({
+        menu: m.key === "usage" ? "chart" : m.key,
+        level_1: snap[1][m.key] ? 1 : 0,
+        level_2: snap[2][m.key] ? 1 : 0,
+        level_3: 1
+      }));
+    }
+
     function isMenuAllowedForLevel(lvlNum, menuKey) {
       const n = Number(lvlNum || 1);
       if (n >= 3) return true;
@@ -1238,6 +1281,7 @@
         const t = String(title || "").trim().toLowerCase();
         if (t === "tutorial") return "tutorial";
         if (t === "datasheet") return "datasheet";
+        if (t === "schematic") return "schematic";
         return "note";
       }
       return menu;
@@ -1337,7 +1381,7 @@
       if (!syncBundle) return;
       const prevPerms = clonePermissionsSnapshot(menuPermissions);
       offlineDb = Object.assign({ parametersByMachine: {}, drawings: [], datasheets: null, menuPermissions: prevPerms }, syncBundle);
-      if (syncBundle.menuPermissions && typeof syncBundle.menuPermissions === 'object') {
+      if (syncBundle.menuPermissions && typeof syncBundle.menuPermissions === "object") {
         const hasAnyKey = Boolean(syncBundle.menuPermissions[1] || syncBundle.menuPermissions['1'] || syncBundle.menuPermissions[2] || syncBundle.menuPermissions['2']);
         if (hasAnyKey) {
           saveMenuPermissionsLocal(syncBundle.menuPermissions);
@@ -1380,6 +1424,7 @@
       if (document.getElementById('modalActionChoice')?.classList.contains('active')) return 'MODAL_CHOICE';
       if (!document.getElementById('drawingScreen')?.classList.contains('hidden')) return 'DRAWING';
       if (!document.getElementById('datasheetScreen')?.classList.contains('hidden')) return 'DATASHEET';
+      if (!document.getElementById('schematicScreen')?.classList.contains('hidden')) return 'SCHEMATIC';
       if (!document.getElementById('paramDetailScreen')?.classList.contains('hidden')) return 'PARAM_DETAIL';
       if (!document.getElementById('parameterScreen')?.classList.contains('hidden')) return 'PARAM_LIST';
       if (!document.getElementById('accountScreen')?.classList.contains('hidden')) return 'ACCOUNT';
@@ -1436,7 +1481,7 @@
       else if (['MODAL_EDIT_ACCOUNT', 'MODAL_EDIT_STOCK', 'MODAL_USE_STOCK', 'MODAL_CHOICE'].includes(state)) { closeModals(); result = 'HANDLED'; }
       else if (state === 'PARAM_DETAIL') { backToMachineList(); result = 'HANDLED'; }
       else if (state === 'DATASHEET') { handleDatasheetBackBtn(); result = 'HANDLED'; }
-      else if (['DRAWING', 'PARAM_LIST', 'ACCOUNT', 'USAGE_CHART', 'INPUT', 'OUTPUT', 'HISTORY', 'TUTORIAL', 'PLACEHOLDER'].includes(state)) { goHome(); result = 'HANDLED'; }
+      else if (['DRAWING', 'SCHEMATIC', 'PARAM_LIST', 'ACCOUNT', 'USAGE_CHART', 'INPUT', 'OUTPUT', 'HISTORY', 'TUTORIAL', 'PLACEHOLDER'].includes(state)) { goHome(); result = 'HANDLED'; }
       else { openExitModal(); result = 'CONFIRM_EXIT'; }
       if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
         window.AppInventor.setWebViewString(result);
@@ -1488,7 +1533,7 @@
       if (!msg) { b.classList.add('hidden'); b.innerText = ''; } else { b.classList.remove('hidden'); b.innerText = msg; }
     }
     function hideAllScreens() {
-      ['loginScreen', 'homeScreen', 'drawingScreen', 'datasheetScreen', 'usageScreen', 'accountScreen', 'inputScreen', 'outputScreen', 'historyScreen', 'parameterScreen', 'paramDetailScreen', 'tutorialScreen', 'placeholderScreen']
+      ['loginScreen', 'homeScreen', 'drawingScreen', 'datasheetScreen', 'schematicScreen', 'usageScreen', 'accountScreen', 'inputScreen', 'outputScreen', 'historyScreen', 'parameterScreen', 'paramDetailScreen', 'tutorialScreen', 'placeholderScreen']
         .forEach(id => document.getElementById(id).classList.add('hidden'));
       syncNavBridge();
     }
@@ -1656,6 +1701,9 @@
         document.getElementById('drawingScreen').classList.remove('hidden');
         document.getElementById('searchDrawing').value = '';
         initDrawingFilters();
+      } else if (menu === 'schematic') {
+        hideAllScreens();
+        document.getElementById('schematicScreen').classList.remove('hidden');
       } else if (menu === 'input') {
         hideAllScreens(); document.getElementById('inputScreen').classList.remove('hidden'); switchInputSub('jenis');
       } else if (menu === 'output') {
@@ -1947,19 +1995,12 @@
       const title = activeDrawing?.nama_drawing || document.getElementById('drawModalTitle')?.innerText || 'Preview PDF';
       document.getElementById('fsvTitle').innerText = title;
 
-      const stage = document.getElementById('fsvStage');
-      const pdfFrame = document.getElementById('fsvPdfFrame');
-      const zoomControls = document.getElementById('fsvZoomControls');
-      const fsvImg = document.getElementById('fsvImage');
       const fid = activeDrawingFileId;
       const pdfUrl = buildDrawingPdfUrl(activeDrawing, fid, externalUrl);
-      const usePdf = Boolean(pdfUrl) && isPdfDrawingUrl(pdfUrl, activeDrawing);
-
       const targetUrl = pdfUrl || externalUrl;
       if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
         window.AppInventor.setWebViewString('PDF_OPEN:' + targetUrl);
       }
-      
     }
 
     function closeFullscreenViewer() {
@@ -2022,11 +2063,12 @@
         return;
       }
       if (navigator.share) {
-        navigator.share({ title, text, url: link || undefined }).catch(() => window.open(waUrl, '_blank', 'noopener'));
+        navigator.share({ title, text, url: pdfLink || undefined }).catch(() => window.open(waUrl, '_blank', 'noopener'));
       } else {
         window.open(waUrl, '_blank', 'noopener');
       }
     }
+
     /* ==================== DATASHEET (DB_Datasheet_Master & DB_Datasheet_Map) ==================== */
     let datasheetSortMode = 'merk';
     let datasheetSelectedGroup = null;
@@ -2034,107 +2076,27 @@
 
     const SAMPLE_DATASHEETS = {
       all: [
-        {
-          doc_id: 'DS_001',
-          nama_datasheet: 'Cylinder DSNU-25-50-PPV-A',
-          kategori: 'Cylinder',
-          merk: 'Festo',
-          drive_id: '',
-          link_preview: '',
-          thumb_url: '',
-          machines: [
-            { mesin: 'KALU Assembly 1', station_note: 'St. 1' },
-            { mesin: 'KALU Assembly 2', station_note: 'St. 6' }
-          ]
-        },
-        {
-          doc_id: 'DS_002',
-          nama_datasheet: 'Compact Cylinder CQ2B32-20D',
-          kategori: 'Cylinder',
-          merk: 'SMC',
-          drive_id: '',
-          link_preview: '',
-          thumb_url: '',
-          machines: [
-            { mesin: 'KALU Assembly 1', station_note: 'St. 4' }
-          ]
-        },
-        {
-          doc_id: 'DS_003',
-          nama_datasheet: 'Solenoid Valve 5/2 CPE14-M1BH',
-          kategori: 'Valve',
-          merk: 'Festo',
-          drive_id: '',
-          link_preview: '',
-          thumb_url: '',
-          machines: [
-            { mesin: 'KALU Assembly 1', station_note: 'St. 2' },
-            { mesin: 'Coating', station_note: 'Valve Bank A' }
-          ]
-        },
-        {
-          doc_id: 'DS_004',
-          nama_datasheet: 'Solenoid Valve SY5120-5LZD',
-          kategori: 'Valve',
-          merk: 'SMC',
-          drive_id: '',
-          link_preview: '',
-          thumb_url: '',
-          machines: [
-            { mesin: 'KALU Assembly 2', station_note: 'St. 3' }
-          ]
-        },
-        {
-          doc_id: 'DS_005',
-          nama_datasheet: 'Photoelectric Sensor E3Z-T61',
-          kategori: 'Sensor',
-          merk: 'Omron',
-          drive_id: '',
-          link_preview: '',
-          thumb_url: '',
-          machines: [
-            { mesin: 'KALU Assembly 1', station_note: 'St. 1' },
-            { mesin: 'Coating', station_note: 'Inlet' }
-          ]
-        },
-        {
-          doc_id: 'DS_006',
-          nama_datasheet: 'Proximity Sensor PR12-4DN',
-          kategori: 'Sensor',
-          merk: 'Autonics',
-          drive_id: '',
-          link_preview: '',
-          thumb_url: '',
-          machines: [
-            { mesin: 'KALU Assembly 1', station_note: 'St. 5' },
-            { mesin: 'KALU Assembly 2', station_note: 'St. 2' }
-          ]
-        }
+        { doc_id: 'DS_001', nama_datasheet: 'Cylinder DSNU-25-50-PPV-A', kategori: 'Cylinder', merk: 'Festo', drive_id: '', link_preview: '', thumb_url: '', machines: [{ mesin: 'KALU Assembly 1', station_note: 'St. 1' }, { mesin: 'KALU Assembly 2', station_note: 'St. 6' }] },
+        { doc_id: 'DS_002', nama_datasheet: 'Compact Cylinder CQ2B32-20D', kategori: 'Cylinder', merk: 'SMC', drive_id: '', link_preview: '', thumb_url: '', machines: [{ mesin: 'KALU Assembly 1', station_note: 'St. 4' }] },
+        { doc_id: 'DS_003', nama_datasheet: 'Solenoid Valve 5/2 CPE14-M1BH', kategori: 'Valve', merk: 'Festo', drive_id: '', link_preview: '', thumb_url: '', machines: [{ mesin: 'KALU Assembly 1', station_note: 'St. 2' }, { mesin: 'Coating', station_note: 'Valve Bank A' }] },
+        { doc_id: 'DS_004', nama_datasheet: 'Solenoid Valve SY5120-5LZD', kategori: 'Valve', merk: 'SMC', drive_id: '', link_preview: '', thumb_url: '', machines: [{ mesin: 'KALU Assembly 2', station_note: 'St. 3' }] },
+        { doc_id: 'DS_005', nama_datasheet: 'Photoelectric Sensor E3Z-T61', kategori: 'Sensor', merk: 'Omron', drive_id: '', link_preview: '', thumb_url: '', machines: [{ mesin: 'KALU Assembly 1', station_note: 'St. 1' }, { mesin: 'Coating', station_note: 'Inlet' }] },
+        { doc_id: 'DS_006', nama_datasheet: 'Proximity Sensor PR12-4DN', kategori: 'Sensor', merk: 'Autonics', drive_id: '', link_preview: '', thumb_url: '', machines: [{ mesin: 'KALU Assembly 1', station_note: 'St. 5' }, { mesin: 'KALU Assembly 2', station_note: 'St. 2' }] }
       ]
     };
 
     function getDatasheetSource() {
       const ds = offlineDb.datasheets;
-      if (ds && Array.isArray(ds.all) && ds.all.length > 0) {
-        return { bundle: ds, isDemo: false };
-      }
-      const byMesin = {};
-      const byKategori = {};
-      const byMerk = {};
+      if (ds && Array.isArray(ds.all) && ds.all.length > 0) return { bundle: ds, isDemo: false };
+      const byMesin = {}, byKategori = {}, byMerk = {};
       SAMPLE_DATASHEETS.all.forEach(item => {
         (byKategori[item.kategori] = byKategori[item.kategori] || []).push(item);
         (byMerk[item.merk] = byMerk[item.merk] || []).push(item);
         (item.machines || []).forEach(m => {
-          (byMesin[m.mesin] = byMesin[m.mesin] || []).push(Object.assign({}, item, {
-            mesin: m.mesin,
-            station_note: m.station_note
-          }));
+          (byMesin[m.mesin] = byMesin[m.mesin] || []).push(Object.assign({}, item, { mesin: m.mesin, station_note: m.station_note }));
         });
       });
-      return {
-        bundle: { all: SAMPLE_DATASHEETS.all, byMesin, byKategori, byMerk },
-        isDemo: true
-      };
+      return { bundle: { all: SAMPLE_DATASHEETS.all, byMesin, byKategori, byMerk }, isDemo: true };
     }
 
     function openDatasheetScreen() {
@@ -2153,47 +2115,35 @@
       document.getElementById('tabDsKategori').classList.toggle('active', datasheetSortMode === 'kategori');
       document.getElementById('tabDsMesin').classList.toggle('active', datasheetSortMode === 'mesin');
       const titleEl = document.getElementById('datasheetNavTitle');
-      if (titleEl) {
-        titleEl.innerText = datasheetSelectedGroup ? datasheetSelectedGroup : 'Datasheet';
-      }
+      if (titleEl) titleEl.innerText = datasheetSelectedGroup ? datasheetSelectedGroup : 'Datasheet';
     }
 
     function switchDatasheetSort(mode) {
-      datasheetSortMode = mode;
-      datasheetSelectedGroup = null;
+      datasheetSortMode = mode; datasheetSelectedGroup = null;
       document.getElementById('searchDatasheet').value = '';
-      updateDatasheetTabsUI();
-      renderDatasheetView();
+      updateDatasheetTabsUI(); renderDatasheetView();
     }
 
     function selectDatasheetGroup(groupName) {
       datasheetSelectedGroup = groupName;
       document.getElementById('searchDatasheet').value = '';
-      updateDatasheetTabsUI();
-      renderDatasheetView();
+      updateDatasheetTabsUI(); renderDatasheetView();
     }
 
     function handleDatasheetBackBtn() {
       if (datasheetSelectedGroup) {
         datasheetSelectedGroup = null;
         document.getElementById('searchDatasheet').value = '';
-        updateDatasheetTabsUI();
-        renderDatasheetView();
-      } else {
-        goHome();
-      }
+        updateDatasheetTabsUI(); renderDatasheetView();
+      } else goHome();
     }
 
-    function sortAlphaId(a, b) {
-      return String(a || '').localeCompare(String(b || ''), 'id', { sensitivity: 'base' });
-    }
-
+    function sortAlphaId(a, b) { return String(a || '').localeCompare(String(b || ''), 'id', { sensitivity: 'base' }); }
     function sortDatasheetCategoryOrder(catA, catB) {
       const priority = { sensor: 1, valve: 2, cylinder: 3 };
       const pa = priority[String(catA || '').trim().toLowerCase()] || 99;
       const pb = priority[String(catB || '').trim().toLowerCase()] || 99;
-      if (pa !== pb) return pa - pb;
-      return sortAlphaId(catA, catB);
+      return pa !== pb ? pa - pb : sortAlphaId(catA, catB);
     }
 
     function getDatasheetThumbUrl(item, size = 'w600') {
@@ -2232,130 +2182,58 @@
       const { bundle, isDemo } = getDatasheetSource();
       const noticeEl = document.getElementById('dsDemoNotice');
       if (noticeEl) noticeEl.classList.toggle('hidden', !isDemo);
-
       const q = (document.getElementById('searchDatasheet')?.value || '').trim().toLowerCase();
       const infoEl = document.getElementById('datasheetSummaryInfo');
       const container = document.getElementById('datasheetContent');
       updateDatasheetTabsUI();
 
-      // Jika user mengetik di search bar saat di halaman depan, tampilkan hasil pencarian langsung
       if (!datasheetSelectedGroup && q) {
         const matched = (bundle.all || []).filter(d => {
           const mStr = (d.machines || []).map(m => `${m.mesin} ${m.station_note}`).join(' ');
           return `${d.doc_id} ${d.nama_datasheet} ${d.merk} ${d.kategori} ${mStr}`.toLowerCase().includes(q);
         }).sort((a, b) => sortAlphaId(a.nama_datasheet, b.nama_datasheet));
-
         infoEl.innerText = `${matched.length} hasil pencarian   •   Time Sync: ${offlineDb.syncedAt || '-'}`;
-        if (!matched.length) {
-          container.innerHTML = '<div class="empty-state">Datasheet tidak ditemukan.</div>';
-          return;
-        }
-        container.innerHTML = `<div class="drawing-grid">${matched.map(it => renderDatasheetItemCard(it, false)).join('')}</div>`;
+        container.innerHTML = matched.length ? `<div class="drawing-grid">${matched.map(it => renderDatasheetItemCard(it, false)).join('')}</div>` : '<div class="empty-state">Datasheet tidak ditemukan.</div>';
         return;
       }
 
-      // LEVEL 1: Tampilan Card Group (Merk A-Z / Kategori A-Z / Mesin A-Z)
       if (!datasheetSelectedGroup) {
-        const groupMap = datasheetSortMode === 'merk'
-          ? (bundle.byMerk || {})
-          : datasheetSortMode === 'kategori'
-            ? (bundle.byKategori || {})
-            : (bundle.byMesin || {});
-
+        const groupMap = datasheetSortMode === 'merk' ? (bundle.byMerk || {}) : datasheetSortMode === 'kategori' ? (bundle.byKategori || {}) : (bundle.byMesin || {});
         const keys = Object.keys(groupMap).sort(sortAlphaId);
         const modeLabel = datasheetSortMode === 'merk' ? 'merk' : datasheetSortMode === 'kategori' ? 'kategori' : 'mesin';
         infoEl.innerText = `${keys.length} ${modeLabel}   •   Time Sync: ${offlineDb.syncedAt || '-'}`;
-
-        if (!keys.length) {
-          container.innerHTML = `<div class="empty-state">Belum ada data ${modeLabel} di DB_Datasheet.</div>`;
-          return;
-        }
-
+        if (!keys.length) { container.innerHTML = `<div class="empty-state">Belum ada data ${modeLabel} di DB_Datasheet.</div>`; return; }
         container.innerHTML = `<div class="ds-group-grid">${keys.map(k => {
           const items = (groupMap[k] || []).slice().sort((a, b) => sortAlphaId(a.nama_datasheet, b.nama_datasheet));
           const iconTxt = datasheetSortMode === 'merk' ? '🏷️' : datasheetSortMode === 'kategori' ? '📂' : '🏭';
-
-          let previewLines = [];
-          if (datasheetSortMode === 'merk') {
-            previewLines = items.slice(0, 3).map(it => `${it.nama_datasheet}`);
-          } else if (datasheetSortMode === 'kategori') {
-            const brands = [...new Set(items.map(it => it.merk).filter(Boolean))].sort(sortAlphaId);
-            previewLines = brands.slice(0, 3).map(b => `${b} (${items.filter(x => x.merk === b).length})`);
-          } else {
-            const cats = [...new Set(items.map(it => it.kategori).filter(Boolean))].sort(sortDatasheetCategoryOrder);
-            previewLines = cats.slice(0, 3).map(c => `${c} (${items.filter(x => x.kategori === c).length})`);
-          }
-
-          const moreCount = datasheetSortMode === 'merk'
-            ? Math.max(0, items.length - 3)
-            : datasheetSortMode === 'kategori'
-              ? Math.max(0, [...new Set(items.map(it => it.merk).filter(Boolean))].length - 3)
-              : Math.max(0, [...new Set(items.map(it => it.kategori).filter(Boolean))].length - 3);
-
+          let previewLines = datasheetSortMode === 'merk' ? items.slice(0, 3).map(it => it.nama_datasheet)
+            : datasheetSortMode === 'kategori' ? [...new Set(items.map(it => it.merk).filter(Boolean))].sort(sortAlphaId).slice(0, 3).map(b => `${b} (${items.filter(x => x.merk === b).length})`)
+            : [...new Set(items.map(it => it.kategori).filter(Boolean))].sort(sortDatasheetCategoryOrder).slice(0, 3).map(c => `${c} (${items.filter(x => x.kategori === c).length})`);
+          const moreCount = Math.max(0, (datasheetSortMode === 'merk' ? items.length : [...new Set(items.map(it => datasheetSortMode === 'kategori' ? it.merk : it.kategori).filter(Boolean))].length) - 3);
           return `<div class="ds-group-card" onclick="selectDatasheetGroup('${escHtml(k)}')">
-            <div class="ds-group-top">
-              <div class="ds-group-icon">${iconTxt}</div>
-              <span class="ds-group-count">${items.length} file</span>
-            </div>
+            <div class="ds-group-top"><div class="ds-group-icon">${iconTxt}</div><span class="ds-group-count">${items.length} file</span></div>
             <div class="ds-group-title">${escHtml(k)}</div>
-            <div class="ds-preview-list">
-              ${previewLines.map(txt => `<div class="ds-preview-item">${escHtml(txt)}</div>`).join('')}
-              ${moreCount > 0 ? `<div class="ds-preview-more">+${moreCount} lainnya...</div>` : ''}
-            </div>
+            <div class="ds-preview-list">${previewLines.map(txt => `<div class="ds-preview-item">${escHtml(txt)}</div>`).join('')}${moreCount > 0 ? `<div class="ds-preview-more">+${moreCount} lainnya...</div>` : ''}</div>
           </div>`;
         }).join('')}</div>`;
         return;
       }
 
-      // LEVEL 2: Detail di dalam Card terpilih
-      const groupMap = datasheetSortMode === 'merk'
-        ? (bundle.byMerk || {})
-        : datasheetSortMode === 'kategori'
-          ? (bundle.byKategori || {})
-          : (bundle.byMesin || {});
-
+      const groupMap = datasheetSortMode === 'merk' ? (bundle.byMerk || {}) : datasheetSortMode === 'kategori' ? (bundle.byKategori || {}) : (bundle.byMesin || {});
       let items = (groupMap[datasheetSelectedGroup] || []).slice();
-      if (q) {
-        items = items.filter(it =>
-          `${it.doc_id} ${it.nama_datasheet} ${it.merk} ${it.kategori} ${it.station_note || ''}`.toLowerCase().includes(q)
-        );
-      }
-
-      const backHeader = `<div class="ds-sub-header">
-        <div>
-          <div class="ds-sub-title">${escHtml(datasheetSelectedGroup)}</div>
-          <div class="ds-sub-meta">${items.length} datasheet tersedia</div>
-        </div>
-        <button type="button" class="btn btn-outline btn-sm" onclick="handleDatasheetBackBtn()">← Semua ${datasheetSortMode === 'merk' ? 'Merk' : datasheetSortMode === 'kategori' ? 'Kategori' : 'Mesin'}</button>
-      </div>`;
-
+      if (q) items = items.filter(it => `${it.doc_id} ${it.nama_datasheet} ${it.merk} ${it.kategori} ${it.station_note || ''}`.toLowerCase().includes(q));
+      const backHeader = `<div class="ds-sub-header"><div><div class="ds-sub-title">${escHtml(datasheetSelectedGroup)}</div><div class="ds-sub-meta">${items.length} datasheet tersedia</div></div><button type="button" class="btn btn-outline btn-sm" onclick="handleDatasheetBackBtn()">← Semua ${datasheetSortMode === 'merk' ? 'Merk' : datasheetSortMode === 'kategori' ? 'Kategori' : 'Mesin'}</button></div>`;
       infoEl.innerText = `${items.length} datasheet   •   Time Sync: ${offlineDb.syncedAt || '-'}`;
-
-      if (!items.length) {
-        container.innerHTML = backHeader + '<div class="empty-state">Tidak ada datasheet yang cocok.</div>';
-        return;
-      }
-
-      // Sort by Mesin: urut per kategori (Sensor A-Z, Valve A-Z, Cylinder A-Z, dst.) dan di dalam tiap kategori urut nama A-Z
+      if (!items.length) { container.innerHTML = backHeader + '<div class="empty-state">Tidak ada datasheet yang cocok.</div>'; return; }
       if (datasheetSortMode === 'mesin') {
         const byCat = {};
-        items.forEach(it => {
-          const c = it.kategori || 'Lainnya';
-          (byCat[c] = byCat[c] || []).push(it);
-        });
-        const sortedCats = Object.keys(byCat).sort(sortDatasheetCategoryOrder);
-        const sectionsHtml = sortedCats.map(cat => {
+        items.forEach(it => { (byCat[it.kategori || 'Lainnya'] = byCat[it.kategori || 'Lainnya'] || []).push(it); });
+        container.innerHTML = backHeader + Object.keys(byCat).sort(sortDatasheetCategoryOrder).map(cat => {
           const catItems = byCat[cat].sort((a, b) => sortAlphaId(a.nama_datasheet, b.nama_datasheet));
-          return `<div class="ds-cat-section">
-            <div class="ds-cat-banner">${escHtml(cat)}<span>${catItems.length} item</span></div>
-            <div class="drawing-grid">${catItems.map(it => renderDatasheetItemCard(it, true)).join('')}</div>
-          </div>`;
+          return `<div class="ds-cat-section"><div class="ds-cat-banner">${escHtml(cat)}<span>${catItems.length} item</span></div><div class="drawing-grid">${catItems.map(it => renderDatasheetItemCard(it, true)).join('')}</div></div>`;
         }).join('');
-        container.innerHTML = backHeader + sectionsHtml;
         return;
       }
-
-      // Sort by Merk atau Kategori: daftar card item urut A-Z
       items.sort((a, b) => sortAlphaId(a.nama_datasheet, b.nama_datasheet));
       container.innerHTML = backHeader + `<div class="drawing-grid">${items.map(it => renderDatasheetItemCard(it, false)).join('')}</div>`;
     }
@@ -2364,62 +2242,28 @@
       const { bundle } = getDatasheetSource();
       const item = (bundle.all || []).find(d => String(d.doc_id) === String(docId));
       if (!item) return;
-
       const fid = extractDriveFileId(item.drive_id || item.link_preview || item.thumb_url) || String(item.drive_id || '').trim();
       const thumbUrl = getDatasheetThumbUrl(item, 'w1600');
       const pdfUrl = item.link_preview || (fid ? `https://drive.google.com/file/d/${encodeURIComponent(fid)}/preview` : '');
-
-      activeDatasheet = Object.assign({}, item, {
-        file_id: fid,
-        link_preview: pdfUrl,
-        station_context: stationContext
-      });
-      activeDrawing = {
-        nama_drawing: item.nama_datasheet,
-        nama_mesin: datasheetSortMode === 'mesin' && datasheetSelectedGroup ? datasheetSelectedGroup : (item.merk || '-'),
-        station: stationContext || item.kategori || '-',
-        file_id: fid,
-        link_preview: pdfUrl,
-        link_image: thumbUrl
-      };
-      activeDrawingFileId = fid;
-      activeDrawingUrl = pdfUrl || thumbUrl;
-
+      activeDatasheet = Object.assign({}, item, { file_id: fid, link_preview: pdfUrl, station_context: stationContext });
+      activeDrawing = { nama_drawing: item.nama_datasheet, nama_mesin: datasheetSortMode === 'mesin' && datasheetSelectedGroup ? datasheetSelectedGroup : (item.merk || '-'), station: stationContext || item.kategori || '-', file_id: fid, link_preview: pdfUrl, link_image: thumbUrl };
+      activeDrawingFileId = fid; activeDrawingUrl = pdfUrl || thumbUrl;
       document.getElementById('dsModalTitle').innerText = item.nama_datasheet || 'Datasheet';
       document.getElementById('dsModalMeta').innerText = `${item.doc_id} • Merk: ${item.merk} • Kategori: ${item.kategori}`;
-
-      const machWrap = document.getElementById('dsModalMachines');
       const machines = Array.isArray(item.machines) ? item.machines : [];
-      machWrap.innerHTML = machines.length
-        ? machines.map(m => `<span class="ds-mini-chip station">🏭 ${escHtml(m.mesin)} (${escHtml(m.station_note || '-')})</span>`).join('')
-        : '<span class="ds-mini-chip">Belum di-mapping ke mesin</span>';
-
+      document.getElementById('dsModalMachines').innerHTML = machines.length ? machines.map(m => `<span class="ds-mini-chip station">🏭 ${escHtml(m.mesin)} (${escHtml(m.station_note || '-')})</span>`).join('') : '<span class="ds-mini-chip">Belum di-mapping ke mesin</span>';
       const img = document.getElementById('dsImagePreview');
-      img.onerror = function() {
-        this.onerror = null;
-        if (fid) this.src = `https://drive.google.com/thumbnail?id=${encodeURIComponent(fid)}&sz=w1000`;
-      };
+      img.onerror = function() { this.onerror = null; if (fid) this.src = `https://drive.google.com/thumbnail?id=${encodeURIComponent(fid)}&sz=w1000`; };
       img.src = thumbUrl;
-
       document.getElementById('modalDatasheetPreview').classList.add('active');
       syncNavBridge();
     }
 
     function closeDatasheetModal() {
-      const m = document.getElementById('modalDatasheetPreview');
-      if (m) m.classList.remove('active');
-      const img = document.getElementById('dsImagePreview');
-      if (img) {
-        img.removeAttribute('src');
-        img.src = '';
-      }
+      const m = document.getElementById('modalDatasheetPreview'); if (m) m.classList.remove('active');
+      const img = document.getElementById('dsImagePreview'); if (img) { img.removeAttribute('src'); img.src = ''; }
       activeDatasheet = null;
-      if (!document.getElementById('modalDrawingPreview')?.classList.contains('active') &&
-          !document.getElementById('fullscreenImageViewer')?.classList.contains('active')) {
-        activeDrawing = null;
-        activeDrawingFileId = '';
-        activeDrawingUrl = '';
-      }
+      if (!document.getElementById('modalDrawingPreview')?.classList.contains('active') && !document.getElementById('fullscreenImageViewer')?.classList.contains('active')) { activeDrawing = null; activeDrawingFileId = ''; activeDrawingUrl = ''; }
       syncNavBridge();
     }
 
@@ -2429,84 +2273,47 @@
       const pdfUrl = activeDatasheet.link_preview || (fid ? `https://drive.google.com/file/d/${encodeURIComponent(fid)}/preview` : '');
       const targetUrl = pdfUrl || activeDrawingUrl;
       if (!targetUrl) return showToast('Link PDF belum diisi di DB_Datasheet_Master', 'error');
-
-      if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
-        window.AppInventor.setWebViewString('PDF_OPEN:' + targetUrl);
-      } else {
-        window.open(targetUrl, '_blank', 'noopener');
-      }
+      if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') window.AppInventor.setWebViewString('PDF_OPEN:' + targetUrl);
+      else window.open(targetUrl, '_blank', 'noopener');
     }
 
     function shareDatasheetWhatsApp() {
       if (!activeDatasheet) return;
-      const title = activeDatasheet.nama_datasheet || 'Datasheet';
-      const merk = activeDatasheet.merk || '-';
-      const kat = activeDatasheet.kategori || '-';
+      const title = activeDatasheet.nama_datasheet || 'Datasheet', merk = activeDatasheet.merk || '-', kat = activeDatasheet.kategori || '-';
       const machines = (activeDatasheet.machines || []).map(m => `${m.mesin} (${m.station_note || '-'})`).join(', ') || '-';
       const pdfLink = activeDatasheet.link_preview || activeDrawingUrl || '';
-      const text = `📄 *Datasheet - KALU*
-• Nama: ${title}
-• Merk: ${merk}
-• Kategori: ${kat}
-• Mesin: ${machines}${pdfLink ? `
-• PDF: ${pdfLink}` : ''}`;
-
+      const text = `📄 *Datasheet - KALU*\n• Nama: ${title}\n• Merk: ${merk}\n• Kategori: ${kat}\n• Mesin: ${machines}${pdfLink ? `\n• PDF: ${pdfLink}` : ''}`;
       const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
-      if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
-        window.AppInventor.setWebViewString('SHARE_WA:' + encodeURIComponent(text));
-        return;
-      }
-      if (navigator.share) {
-        navigator.share({ title, text, url: pdfLink || undefined }).catch(() => window.open(waUrl, '_blank', 'noopener'));
-      } else {
-        window.open(waUrl, '_blank', 'noopener');
-      }
+      if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') { window.AppInventor.setWebViewString('SHARE_WA:' + encodeURIComponent(text)); return; }
+      if (navigator.share) navigator.share({ title, text, url: pdfLink || undefined }).catch(() => window.open(waUrl, '_blank', 'noopener'));
+      else window.open(waUrl, '_blank', 'noopener');
     }
-
 
     function computeLocalUsageAnalytics(days) {
       const catalogMap = {};
       ['Electric', 'Mechanic', 'Pneumatic'].forEach(cat => {
         (offlineDb.items?.[cat] || []).forEach(it => {
           const key = String(it.nama || '').trim().toLowerCase();
-          if (key && !catalogMap[key]) {
-            catalogMap[key] = { kategori: cat, stock: Number(it.stock || 0), jenis: it.jenis || '-' };
-          }
+          if (key && !catalogMap[key]) catalogMap[key] = { kategori: cat, stock: Number(it.stock || 0), jenis: it.jenis || '-' };
         });
       });
-
       const cutoffMs = Date.now() - (days * 24 * 60 * 60 * 1000);
-      const byPart = {};
-      const byCategory = { Electric: 0, Mechanic: 0, Pneumatic: 0, Unknown: 0 };
-      let totalQty = 0;
-      let totalTx = 0;
-
+      const byPart = {}, byCategory = { Electric: 0, Mechanic: 0, Pneumatic: 0, Unknown: 0 };
+      let totalQty = 0, totalTx = 0;
       (offlineDb.history?.pakai || []).forEach(h => {
         const tMs = Date.parse(String(h.tanggal || '').replace(' ', 'T'));
         if (!isNaN(tMs) && tMs < cutoffMs) return;
-
-        const nama = String(h.nama || '-').trim();
-        const qty = Number(h.qty || 0);
+        const nama = String(h.nama || '-').trim(), qty = Number(h.qty || 0);
         if (qty <= 0) return;
-
         const meta = catalogMap[nama.toLowerCase()] || { kategori: '', stock: 0, jenis: '-' };
         const cat = normCategoryClient(h.dari) || meta.kategori || 'Unknown';
         byCategory[cat] = (byCategory[cat] || 0) + qty;
-
         if (usageCatFilter !== 'ALL' && cat !== usageCatFilter) return;
-
-        totalQty += qty;
-        totalTx += 1;
-
-        if (!byPart[nama]) {
-          byPart[nama] = { nama, kategori: cat, jenis: meta.jenis, stock: meta.stock, qty: 0, txCount: 0 };
-        }
-        byPart[nama].qty += qty;
-        byPart[nama].txCount += 1;
+        totalQty += qty; totalTx += 1;
+        if (!byPart[nama]) byPart[nama] = { nama, kategori: cat, jenis: meta.jenis, stock: meta.stock, qty: 0, txCount: 0 };
+        byPart[nama].qty += qty; byPart[nama].txCount += 1;
       });
-
-      const topParts = Object.values(byPart).sort((a, b) => b.qty - a.qty);
-      return { totalQty, totalTx, byCategory, topParts };
+      return { totalQty, totalTx, byCategory, topParts: Object.values(byPart).sort((a, b) => b.qty - a.qty) };
     }
 
     function switchUsageRange(days) {
@@ -2529,61 +2336,29 @@
       document.getElementById('kpiTotalQty').innerText = stats.totalQty;
       document.getElementById('kpiTotalTx').innerText = stats.totalTx;
       document.getElementById('kpiTopPart').innerText = stats.topParts[0] ? stats.topParts[0].nama : '-';
-
       const cats = ['Electric', 'Mechanic', 'Pneumatic', 'Unknown'];
       const maxCat = Math.max(...cats.map(c => stats.byCategory[c] || 0), 1);
       const totalCat = cats.reduce((acc, c) => acc + (stats.byCategory[c] || 0), 0) || 1;
-
-      const chartEl = document.getElementById('usageCategoryChart');
-      chartEl.innerHTML = cats
-        .filter(c => c !== 'Unknown' || (stats.byCategory[c] || 0) > 0)
-        .map(c => {
-          const val = stats.byCategory[c] || 0;
-          const pct = Math.round((val / maxCat) * 100);
-          const share = Math.round((val / totalCat) * 100);
-          return `<div class="bar-row">
-            <div class="bar-meta"><span>${c}</span><span>${val} pcs (${share}%)</span></div>
-            <div class="bar-track"><div class="bar-fill ${c.toLowerCase()}" style="width:${pct}%"></div></div>
-          </div>`;
-        }).join('');
-
+      document.getElementById('usageCategoryChart').innerHTML = cats.filter(c => c !== 'Unknown' || (stats.byCategory[c] || 0) > 0).map(c => {
+        const val = stats.byCategory[c] || 0, pct = Math.round((val / maxCat) * 100), share = Math.round((val / totalCat) * 100);
+        return `<div class="bar-row"><div class="bar-meta"><span>${c}</span><span>${val} pcs (${share}%)</span></div><div class="bar-track"><div class="bar-fill ${c.toLowerCase()}" style="width:${pct}%"></div></div></div>`;
+      }).join('');
       const listEl = document.getElementById('usageTopList');
-      if (!stats.topParts.length) {
-        listEl.innerHTML = '<div class="empty-state" style="padding:20px;">Belum ada data pemakaian pada rentang ini.</div>';
-        return;
-      }
-
-      const top10 = stats.topParts.slice(0, 10);
-      const maxPart = Math.max(top10[0].qty, 1);
-
+      if (!stats.topParts.length) { listEl.innerHTML = '<div class="empty-state" style="padding:20px;">Belum ada data pemakaian pada rentang ini.</div>'; return; }
+      const top10 = stats.topParts.slice(0, 10), maxPart = Math.max(top10[0].qty, 1);
       listEl.innerHTML = top10.map((p, i) => {
         const rankCls = i === 0 ? 'top1' : (i === 1 ? 'top2' : (i === 2 ? 'top3' : ''));
         const w = Math.max(8, Math.round((p.qty / maxPart) * 100));
-        return `<div class="rank-item">
-          <div class="rank-num ${rankCls}">#${i + 1}</div>
-          <div class="rank-info">
-            <div class="rank-name">${escHtml(p.nama)}</div>
-            <div class="rank-sub">${escHtml(p.kategori)} • ${escHtml(p.jenis)} • ${p.txCount}x pakai • Stok: <b>${p.stock}</b></div>
-            <div class="rank-mini-track"><div class="rank-mini-fill" style="width:${w}%"></div></div>
-          </div>
-          <div class="rank-qty"><b>${p.qty}</b><span>pcs</span></div>
-        </div>`;
+        return `<div class="rank-item"><div class="rank-num ${rankCls}">#${i + 1}</div><div class="rank-info"><div class="rank-name">${escHtml(p.nama)}</div><div class="rank-sub">${escHtml(p.kategori)} • ${escHtml(p.jenis)} • ${p.txCount}x pakai • Stok: <b>${p.stock}</b></div><div class="rank-mini-track"><div class="rank-mini-fill" style="width:${w}%"></div></div></div><div class="rank-qty"><b>${p.qty}</b><span>pcs</span></div></div>`;
       }).join('');
     }
 
     function openAccountScreen() {
       hideAllScreens();
       document.getElementById('accountScreen').classList.remove('hidden');
-      const lvlNum = Number(currentUser.levelNum || 1);
-      const isLvl3 = lvlNum === 3;
-
-      document.getElementById('accBannerTitle').innerText = isLvl3
-        ? "Mode Level 3 — Kontrol Penuh"
-        : "Mode Edit Akun Pribadi";
-      document.getElementById('accBannerDesc').innerText = isLvl3
-        ? "Anda dapat mengubah akun, membuat akun baru, dan mengatur aktif/nonaktif menu Level 1 & 2."
-        : "Anda hanya dapat mengubah username dan password akun Anda sendiri.";
-
+      const lvlNum = Number(currentUser.levelNum || 1), isLvl3 = lvlNum === 3;
+      document.getElementById('accBannerTitle').innerText = isLvl3 ? "Mode Level 3 — Kontrol Penuh" : "Mode Edit Akun Pribadi";
+      document.getElementById('accBannerDesc').innerText = isLvl3 ? "Anda dapat mengubah akun, membuat akun baru, dan mengatur aktif/nonaktif menu Level 1 & 2." : "Anda hanya dapat mengubah username dan password akun Anda sendiri.";
       document.getElementById('lvl3AccountTabs').classList.toggle('hidden', !isLvl3);
       switchAccountTab('list');
       loadAccountsFromServer();
@@ -2599,9 +2374,7 @@
       document.getElementById('subAccList').classList.toggle('hidden', targetTab !== 'list');
       document.getElementById('subAccCreate').classList.toggle('hidden', targetTab !== 'create');
       document.getElementById('subAccPerm').classList.toggle('hidden', targetTab !== 'perm');
-      if (targetTab === 'perm' && isLvl3) {
-        selectPermissionLevel(activePermLevel || 1);
-      }
+      if (targetTab === 'perm' && isLvl3) selectPermissionLevel(activePermLevel || 1);
     }
 
     function selectPermissionLevel(lvl) {
@@ -2617,23 +2390,12 @@
       const lvlMap = menuPermissions[activePermLevel] || DEFAULT_MENU_PERMISSIONS[activePermLevel];
       container.innerHTML = MENU_PERMISSION_ITEMS.map(m => {
         const checked = lvlMap[m.key] !== false;
-        return `<div class="perm-row">
-          <div>
-            <div class="perm-title">${escHtml(m.label)}</div>
-            <div class="perm-desc">${escHtml(m.desc)}</div>
-          </div>
-          <label class="switch">
-            <input type="checkbox" ${checked ? 'checked' : ''} onchange="onPermissionToggleChange('${m.key}', this.checked)">
-            <span class="switch-slider"></span>
-          </label>
-        </div>`;
+        return `<div class="perm-row"><div><div class="perm-title">${escHtml(m.label)}</div><div class="perm-desc">${escHtml(m.desc)}</div></div><label class="switch"><input type="checkbox" ${checked ? 'checked' : ''} onchange="onPermissionToggleChange('${m.key}', this.checked)"><span class="switch-slider"></span></label></div>`;
       }).join('');
     }
 
     function onPermissionToggleChange(menuKey, isEnabled) {
-      if (!menuPermissions[activePermLevel]) {
-        menuPermissions[activePermLevel] = Object.assign({}, DEFAULT_MENU_PERMISSIONS[activePermLevel]);
-      }
+      if (!menuPermissions[activePermLevel]) menuPermissions[activePermLevel] = Object.assign({}, DEFAULT_MENU_PERMISSIONS[activePermLevel]);
       menuPermissions[activePermLevel][menuKey] = Boolean(isEnabled);
     }
 
@@ -2644,22 +2406,18 @@
     }
 
     async function savePermissionSettings() {
-      if (Number(currentUser?.levelNum || 1) !== 3) {
-        return showToast("Hanya Level 3 yang bisa menyimpan pengaturan level", "error");
-      }
+      if (Number(currentUser?.levelNum || 1) !== 3) return showToast("Hanya Level 3 yang bisa menyimpan pengaturan level", "error");
       saveMenuPermissionsLocal(menuPermissions);
       applyRolePermissions();
-
       const snap = clonePermissionsSnapshot(menuPermissions);
       const res = await callApi({
-        action: 'saveDbLevel',
+        action: 'saveMenuPermissions',
         actorUser: currentUser.username,
         actorPass: currentUser.password,
         level: activePermLevel,
-        dbLevel: snap,
+        dbLevel: buildDbLevelPayloadArray(snap),
         permissions: snap
       }, "Menyimpan DB_Level...");
-
       if (res && res.status === 'success') {
         if (res.data && res.data.menuPermissions && (res.data.menuPermissions[1] || res.data.menuPermissions['1'] || res.data.menuPermissions[2] || res.data.menuPermissions['2'])) {
           saveMenuPermissionsLocal(res.data.menuPermissions);
@@ -2686,20 +2444,12 @@
       el.innerHTML = accountListCache.map((acc, idx) => {
         const isSelf = acc.username.toLowerCase() === currentUser.username.toLowerCase();
         const badgeCls = acc.levelNum === 3 ? 'lvl-3' : (acc.levelNum === 2 ? 'lvl-2' : '');
-        return `<div class="account-card ${isSelf ? 'is-self' : ''}">
-          <div>
-            <div style="font-weight:800; font-size:15px;">${escHtml(acc.username)} ${isSelf ? '<span style="font-size:11px; color:#4f46e5;">(Anda)</span>' : ''}</div>
-            <div style="font-size:12px; color:var(--muted); margin-top:2px;">Password: <b>${escHtml(acc.password)}</b></div>
-            <span class="acc-badge ${badgeCls}">${escHtml(acc.levelLabel)}</span>
-          </div>
-          <button class="btn btn-primary btn-sm" onclick="openEditAccountModal(${idx})">✏️ Ubah</button>
-        </div>`;
+        return `<div class="account-card ${isSelf ? 'is-self' : ''}"><div><div style="font-weight:800; font-size:15px;">${escHtml(acc.username)} ${isSelf ? '<span style="font-size:11px; color:#4f46e5;">(Anda)</span>' : ''}</div><div style="font-size:12px; color:var(--muted); margin-top:2px;">Password: <b>${escHtml(acc.password)}</b></div><span class="acc-badge ${badgeCls}">${escHtml(acc.levelLabel)}</span></div><button class="btn btn-primary btn-sm" onclick="openEditAccountModal(${idx})">✏️ Ubah</button></div>`;
       }).join('');
     }
 
     function openEditAccountModal(idx) {
-      const acc = accountListCache[idx];
-      if (!acc) return;
+      const acc = accountListCache[idx]; if (!acc) return;
       const isLvl3 = Number(currentUser.levelNum) === 3;
       document.getElementById('modalEditAccTitle').innerText = isLvl3 ? ("Ubah Akun: " + acc.username) : "Ubah Username & Password Anda";
       document.getElementById('editAccRowIndex').value = acc.rowIndex;
@@ -2719,22 +2469,14 @@
       const newLevel = isLvl3 ? document.getElementById('editAccLevel').value : undefined;
       if (!newUsername || !newPassword) return showToast("Username & password wajib diisi!", "error");
       closeModals();
-
-      const res = await callApi({
-        action: 'updateAccount', actorUser: currentUser.username, actorPass: currentUser.password,
-        targetRowIndex, newUsername, newPassword, newLevel
-      }, "Menyimpan perubahan akun...");
-
+      const res = await callApi({ action: 'updateAccount', actorUser: currentUser.username, actorPass: currentUser.password, targetRowIndex, newUsername, newPassword, newLevel }, "Menyimpan perubahan akun...");
       if (res && res.status === 'success') {
         showToast(res.message, "success");
         if (res.data && res.data.updatedSelf && res.data.account) {
           const upd = res.data.account;
           currentUser = Object.assign({}, currentUser, upd);
-          if (localStorage.getItem('kalu_saved_creds')) {
-            localStorage.setItem('kalu_saved_creds', JSON.stringify({ username: upd.username, password: upd.password }));
-          }
-          document.getElementById('loginUser').value = upd.username;
-          document.getElementById('loginPass').value = upd.password;
+          if (localStorage.getItem('kalu_saved_creds')) localStorage.setItem('kalu_saved_creds', JSON.stringify({ username: upd.username, password: upd.password }));
+          document.getElementById('loginUser').value = upd.username; document.getElementById('loginPass').value = upd.password;
         }
         loadAccountsFromServer();
       } else if (res) showToast(res.message, "error");
@@ -2745,10 +2487,7 @@
       const newPassword = document.getElementById('newAccPass').value.trim();
       const newLevel = document.getElementById('newAccLevel').value;
       if (!newUsername || !newPassword) return showToast("Username & password baru wajib diisi!", "error");
-      const res = await callApi({
-        action: 'createAccount', actorUser: currentUser.username, actorPass: currentUser.password,
-        newUsername, newPassword, newLevel
-      }, "Membuat akun baru...");
+      const res = await callApi({ action: 'createAccount', actorUser: currentUser.username, actorPass: currentUser.password, newUsername, newPassword, newLevel }, "Membuat akun baru...");
       if (res && res.status === 'success') {
         showToast(res.message, "success");
         ['newAccUser', 'newAccPass'].forEach(id => document.getElementById(id).value = '');
@@ -2768,20 +2507,13 @@
 
     function onKategoriJenisChange(selectedValue = "") {
       const kategori = document.getElementById('ijKategori').value;
-      const sel = document.getElementById('ijJenis');
-      const btn = document.getElementById('btnShowAddJenis');
+      const sel = document.getElementById('ijJenis'), btn = document.getElementById('btnShowAddJenis');
       document.getElementById('newJenisBox').classList.add('hidden');
-      if (!kategori) {
-        sel.innerHTML = '<option value="">-- Pilih Kategori Dulu --</option>';
-        sel.disabled = true; btn.disabled = true; return;
-      }
+      if (!kategori) { sel.innerHTML = '<option value="">-- Pilih Kategori Dulu --</option>'; sel.disabled = true; btn.disabled = true; return; }
       const list = (offlineDb.jenis && offlineDb.jenis[kategori]) || [];
       sel.disabled = false; btn.disabled = false;
       sel.innerHTML = '<option value="">-- Pilih Jenis Barang --</option>' + list.map(j => `<option value="${escHtml(j)}">${escHtml(j)}</option>`).join('');
-      if (selectedValue) {
-        const match = Array.from(sel.options).find(o => o.value.toLowerCase() === String(selectedValue).toLowerCase());
-        if (match) sel.value = match.value;
-      }
+      if (selectedValue) { const match = Array.from(sel.options).find(o => o.value.toLowerCase() === String(selectedValue).toLowerCase()); if (match) sel.value = match.value; }
     }
 
     function toggleAddJenisBox() {
@@ -2791,16 +2523,12 @@
     }
 
     async function saveNewJenis() {
-      const kategori = document.getElementById('ijKategori').value;
-      const jenisBaru = document.getElementById('ijJenisBaruInput').value.trim();
+      const kategori = document.getElementById('ijKategori').value, jenisBaru = document.getElementById('ijJenisBaruInput').value.trim();
       if (!kategori) return showToast("Pilih kategori dulu!", "error");
       if (!jenisBaru) return showToast("Masukkan nama jenis baru!", "error");
       const res = await callApi({ action: 'addJenis', kategori, jenisBaru }, "Menyimpan jenis...");
-      if (res && res.status === 'success') {
-        showToast(res.message, "success");
-        document.getElementById('ijJenisBaruInput').value = '';
-        onKategoriJenisChange((res.data && res.data.jenis) || jenisBaru);
-      } else if (res) showToast(res.message, "error");
+      if (res && res.status === 'success') { showToast(res.message, "success"); document.getElementById('ijJenisBaruInput').value = ''; onKategoriJenisChange((res.data && res.data.jenis) || jenisBaru); }
+      else if (res) showToast(res.message, "error");
     }
 
     function toggleMinStockInput() {
@@ -2810,19 +2538,13 @@
     }
 
     async function saveNewSparepart() {
-      const kategori = document.getElementById('ijKategori').value;
-      const jenis = document.getElementById('ijJenis').value;
-      const nama = document.getElementById('ijNamaBarang').value.trim();
-      const hasMinStock = document.querySelector('input[name="minStockOpt"]:checked').value;
-      const minStock = document.getElementById('ijMinStockQty').value;
-      const merk = document.getElementById('ijMerk').value.trim();
-      const tempat = document.getElementById('ijTempat').value.trim();
+      const kategori = document.getElementById('ijKategori').value, jenis = document.getElementById('ijJenis').value, nama = document.getElementById('ijNamaBarang').value.trim();
+      const hasMinStock = document.querySelector('input[name="minStockOpt"]:checked').value, minStock = document.getElementById('ijMinStockQty').value;
+      const merk = document.getElementById('ijMerk').value.trim(), tempat = document.getElementById('ijTempat').value.trim();
       if (!kategori || !jenis || !nama) return showToast("Kategori, Jenis, dan Nama wajib diisi!", "error");
       const res = await callApi({ action: 'addSparepart', kategori, jenis, nama, hasMinStock, minStock, merk, tempat }, "Menyimpan sparepart...");
-      if (res && res.status === 'success') {
-        showToast(res.message, "success");
-        ['ijNamaBarang','ijMinStockQty','ijMerk','ijTempat'].forEach(id => document.getElementById(id).value = '');
-      } else if (res) showToast(res.message, "error");
+      if (res && res.status === 'success') { showToast(res.message, "success"); ['ijNamaBarang','ijMinStockQty','ijMerk','ijTempat'].forEach(id => document.getElementById(id).value = ''); }
+      else if (res) showToast(res.message, "error");
     }
 
     function loadStockItems(kategori, btnEl) {
@@ -2855,10 +2577,7 @@
       el.innerHTML = items.map(item => {
         const stockNum = (item.stock === null || item.stock === undefined || isNaN(Number(item.stock))) ? 0 : Number(item.stock);
         const isLow = item.min_stock !== '-' && !isNaN(Number(item.min_stock)) && stockNum <= Number(item.min_stock);
-        return `<div class="item-card ${isLow ? 'low-stock' : ''}" onclick='onItemCardClick(${JSON.stringify(item).replace(/'/g, "&#39;")}, "${mode}")'>
-          <div class="item-header"><div class="item-name">${escHtml(item.nama)}</div><div class="stock-badge">Stok: ${stockNum}</div></div>
-          <div class="item-meta"><span>Jenis: <b>${escHtml(item.jenis || '-')}</b></span><span>Merk: <b>${escHtml(item.merk || '-')}</b></span><span>Tempat: <b>${escHtml(item.tempat || '-')}</b></span><span>Min: <b>${escHtml(item.min_stock)}</b></span></div>
-        </div>`;
+        return `<div class="item-card ${isLow ? 'low-stock' : ''}" onclick='onItemCardClick(${JSON.stringify(item).replace(/'/g, "&#39;")}, "${mode}")'><div class="item-header"><div class="item-name">${escHtml(item.nama)}</div><div class="stock-badge">Stok: ${stockNum}</div></div><div class="item-meta"><span>Jenis: <b>${escHtml(item.jenis || '-')}</b></span><span>Merk: <b>${escHtml(item.merk || '-')}</b></span><span>Tempat: <b>${escHtml(item.tempat || '-')}</b></span><span>Min: <b>${escHtml(item.min_stock)}</b></span></div></div>`;
       }).join('');
     }
     function onItemCardClick(item, mode) {
@@ -2879,9 +2598,8 @@
       syncNavBridge();
     }
     async function submitEditStock() {
-      const addQty = Number(document.getElementById('editQty').value || 0); const tanggal = document.getElementById('editTanggal').value;
-      const tempat = document.getElementById('editTempat').value.trim() || '-'; const merk = document.getElementById('editMerk').value.trim() || '-';
-      const keterangan = document.getElementById('editKeterangan').value.trim() || '-'; closeModals();
+      const addQty = Number(document.getElementById('editQty').value || 0), tanggal = document.getElementById('editTanggal').value;
+      const tempat = document.getElementById('editTempat').value.trim() || '-', merk = document.getElementById('editMerk').value.trim() || '-', keterangan = document.getElementById('editKeterangan').value.trim() || '-'; closeModals();
       const res = await callApi({ action: 'updateStock', kategori: currentInputCat, rowIndex: selectedItem.rowIndex, addQty, tanggal, tempat, merk, keterangan, pic: currentUser.username }, "Menyimpan stok...");
       if (res && res.status === 'success') { showToast(res.message, "success"); renderStockListFromCache(); } else if (res) showToast(res.message, "error");
     }
@@ -2891,7 +2609,7 @@
       if (res && res.status === 'success') { showToast(res.message, "success"); renderStockListFromCache(); } else if (res) showToast(res.message, "error");
     }
     async function submitUseStock() {
-      const qty = Number(document.getElementById('useQty').value || 0); const untuk = document.getElementById('useUntuk').value.trim();
+      const qty = Number(document.getElementById('useQty').value || 0), untuk = document.getElementById('useUntuk').value.trim();
       if (qty <= 0 || !untuk) return showToast("Isi Qty & Untuk!", "error");
       if (qty > Number(selectedItem.stock || 0)) return showToast(`Stok kurang! Sisa: ${Number(selectedItem.stock || 0)}`, "error"); closeModals();
       const res = await callApi({ action: 'useStock', kategori: currentOutputCat, rowIndex: selectedItem.rowIndex, qty, untuk, pic: currentUser.username }, "Menyimpan pemakaian...");
@@ -2907,26 +2625,10 @@
     function renderHistoryFromCache() {
       const q = (document.getElementById('searchHistory').value || '').toLowerCase();
       const list = (offlineDb.history && offlineDb.history[currentHistoryType]) || [];
-      const filtered = list.filter(h =>
-        String(h.nama || '').toLowerCase().includes(q) ||
-        String(h.pic || '').toLowerCase().includes(q) ||
-        (h.untuk && String(h.untuk).toLowerCase().includes(q)) ||
-        (h.dari && String(h.dari).toLowerCase().includes(q))
-      );
+      const filtered = list.filter(h => String(h.nama || '').toLowerCase().includes(q) || String(h.pic || '').toLowerCase().includes(q) || (h.untuk && String(h.untuk).toLowerCase().includes(q)) || (h.dari && String(h.dari).toLowerCase().includes(q)));
       const el = document.getElementById('historyList');
       if (!filtered.length) return el.innerHTML = '<div class="empty-state">Belum ada riwayat.</div>';
-      el.innerHTML = filtered.map(h => {
-        const tglClean = formatDisplayDate(h.tanggal);
-        const qtyNum = Number(h.qty || 0);
-        return `<div class="history-card">
-          <div>
-            <div style="font-weight:800; font-size:14px;">${escHtml(h.nama)}</div>
-            ${currentHistoryType === 'pakai' ? `<div style="font-size:12px; color:#334155; margin-top:2px;">Untuk: <b>${escHtml(h.untuk || '-')}</b>${h.dari ? ` • Dari: <b>${escHtml(h.dari)}</b>` : ''}</div>` : ''}
-            <div style="font-size:11.5px; color:var(--muted); margin-top:3px;">${escHtml(tglClean)} • PIC: <b>${escHtml(h.pic || '-')}</b></div>
-          </div>
-          <div class="${currentHistoryType === 'input' ? 'history-qty-in' : 'history-qty-out'}">${currentHistoryType === 'input' ? '+' : '-'}${qtyNum}</div>
-        </div>`;
-      }).join('');
+      el.innerHTML = filtered.map(h => `<div class="history-card"><div><div style="font-weight:800; font-size:14px;">${escHtml(h.nama)}</div>${currentHistoryType === 'pakai' ? `<div style="font-size:12px; color:#334155; margin-top:2px;">Untuk: <b>${escHtml(h.untuk || '-')}</b>${h.dari ? ` • Dari: <b>${escHtml(h.dari)}</b>` : ''}</div>` : ''}<div style="font-size:11.5px; color:var(--muted); margin-top:3px;">${escHtml(formatDisplayDate(h.tanggal))} • PIC: <b>${escHtml(h.pic || '-')}</b></div></div><div class="${currentHistoryType === 'input' ? 'history-qty-in' : 'history-qty-out'}">${currentHistoryType === 'input' ? '+' : '-'}${Number(h.qty || 0)}</div></div>`).join('');
     }
     function filterHistoryList() { renderHistoryFromCache(); }
 
@@ -2939,30 +2641,23 @@
     }
 
     function renderMachineListFromCache() {
-      const el = document.getElementById('machineGrid');
-      if (!el) return;
+      const el = document.getElementById('machineGrid'); if (!el) return;
       const q = (document.getElementById('searchMachine')?.value || '').trim().toLowerCase();
       const list = (offlineDb.machines || []).filter(m => (m.nama_mesin || '').toLowerCase().includes(q));
       if (!list.length) {
         const dbg = offlineDb.machineDebug;
-        const info = dbg ? `<br><small>Sheet: ${dbg.sheetFound ? 'Ada' : 'Tidak ada'} | Rows: ${dbg.totalRows}</small>` : '';
         el.style.gridTemplateColumns = '1fr';
-        el.innerHTML = `<div class="empty-state">Tidak ada mesin aktif di DB_Daftar_Mesin.${info}</div>`;
+        el.innerHTML = `<div class="empty-state">Tidak ada mesin aktif di DB_Daftar_Mesin.${dbg ? `<br><small>Sheet: ${dbg.sheetFound ? 'Ada' : 'Tidak ada'} | Rows: ${dbg.totalRows}</small>` : ''}</div>`;
         return;
       }
       el.style.gridTemplateColumns = 'repeat(2, 1fr)';
-      el.innerHTML = list.map((m, idx) => {
-        const imgSrc = normalizeDriveImageUrl(m.link_image);
-        return `<div class="machine-card" onclick="onMachineCardClick(${idx})"><div class="machine-thumb-wrap">${imgSrc ? `<img class="machine-thumb" src="${imgSrc}" alt="${escHtml(m.nama_mesin)}" loading="lazy" onerror="this.outerHTML='<div class=\\'machine-fallback\\'>⚙️</div>'">` : `<div class="machine-fallback">⚙️</div>`}</div><div class="machine-name">${escHtml(m.nama_mesin)}</div></div>`;
-      }).join('');
+      el.innerHTML = list.map((m, idx) => `<div class="machine-card" onclick="onMachineCardClick(${idx})"><div class="machine-thumb-wrap">${normalizeDriveImageUrl(m.link_image) ? `<img class="machine-thumb" src="${normalizeDriveImageUrl(m.link_image)}" alt="${escHtml(m.nama_mesin)}" loading="lazy" onerror="this.outerHTML='<div class=\\'machine-fallback\\'>⚙️</div>'">` : `<div class="machine-fallback">⚙️</div>`}</div><div class="machine-name">${escHtml(m.nama_mesin)}</div></div>`).join('');
     }
 
     function resolveMachineParamRows(machine) {
       if (!machine) return [];
       const map = offlineDb.parametersByMachine || {};
-      const candidates = [machine.keyword_script, machine.id_mesin, machine.nama_mesin]
-        .map(v => String(v || '').trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, ''))
-        .filter(Boolean);
+      const candidates = [machine.keyword_script, machine.id_mesin, machine.nama_mesin].map(v => String(v || '').trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '')).filter(Boolean);
       for (const k of candidates) { if (Array.isArray(map[k]) && map[k].length) return map[k]; }
       return [];
     }
@@ -2970,29 +2665,18 @@
     function onMachineCardClick(idx) {
       const q = (document.getElementById('searchMachine')?.value || '').trim().toLowerCase();
       const list = (offlineDb.machines || []).filter(m => (m.nama_mesin || '').toLowerCase().includes(q));
-      selectedMachine = list[idx] || null;
-      if (!selectedMachine) return;
-      hideAllScreens();
-      document.getElementById('paramDetailScreen').classList.remove('hidden');
-      const keyLabel = selectedMachine.keyword_script || selectedMachine.nama_mesin;
+      selectedMachine = list[idx] || null; if (!selectedMachine) return;
+      hideAllScreens(); document.getElementById('paramDetailScreen').classList.remove('hidden');
       document.getElementById('paramScreenTitle').innerText = selectedMachine.nama_mesin;
       selectedRowIndex = null;
-      renderData({ mesin: keyLabel, rows: resolveMachineParamRows(selectedMachine) });
+      renderData({ mesin: selectedMachine.keyword_script || selectedMachine.nama_mesin, rows: resolveMachineParamRows(selectedMachine) });
       syncNavBridge();
     }
 
-    function backToMachineList() {
-      if (isSaving) return;
-      hideAllScreens();
-      document.getElementById('parameterScreen').classList.remove('hidden');
-      renderMachineListFromCache();
-      syncNavBridge();
-    }
+    function backToMachineList() { if (isSaving) return; hideAllScreens(); document.getElementById('parameterScreen').classList.remove('hidden'); renderMachineListFromCache(); syncNavBridge(); }
 
-    let isWittmann = false, isArburg = false, isAssy2 = false, is8000 = false, isFallback8000 = true;
-    let isCoating = false, isHusky = false, isDigiforceOnly = false, isAssy1 = false;
-    let targetMesin = "", dataSheet = [], filteredData = [], selectedRowIndex = null, activeMode = "ALL";
-    let saveParamTimer = null, histParamTimer = null, isSaving = false;
+    let isWittmann = false, isArburg = false, isAssy2 = false, is8000 = false, isFallback8000 = true, isCoating = false, isHusky = false, isDigiforceOnly = false, isAssy1 = false;
+    let targetMesin = "", dataSheet = [], filteredData = [], selectedRowIndex = null, activeMode = "ALL", saveParamTimer = null, histParamTimer = null, isSaving = false;
 
     const escHtml = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
     const normMesin = s => String(s || "").trim().toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_+|_+$/g,"");
@@ -3002,9 +2686,7 @@
 
     function getRowKind(item) {
       if (!item) return "normal";
-      const cVal = String(item.Isi_Parameter ?? "").trim().toLowerCase();
-      const bVal = String(item.Nama_Recipe ?? "").trim().toLowerCase();
-      const explicit = String(item.Tipe ?? item.Row_Type ?? "").trim().toLowerCase();
+      const cVal = String(item.Isi_Parameter ?? "").trim().toLowerCase(), bVal = String(item.Nama_Recipe ?? "").trim().toLowerCase(), explicit = String(item.Tipe ?? item.Row_Type ?? "").trim().toLowerCase();
       if (explicit === "header" || cVal === "header" || bVal === "header") return "header";
       if (explicit === "sub-header" || explicit === "subheader" || ["sub-header","sub_header","subheader"].includes(cVal) || bVal === "sub-header") return "subheader";
       return "normal";
@@ -3016,397 +2698,181 @@
     const countFlagged = () => dataSheet.filter(x => hasFlagK(x)).length;
     const getEffectiveMode = () => isDigiforceOnly ? (activeMode === "ABS" ? "ABS" : "PP") : activeMode;
     const getTargetColForMode = mode => mode === "ABS" ? "J" : "C";
-    function getValByMode(item, mode) {
-      if (!item) return "";
-      return getTargetColForMode(mode) === "J"
-        ? String(item.Isi_Parameter_ABS ?? item.Kolom_J ?? item.val_abs ?? item.Isi_Parameter ?? "").trim()
-        : String(item.Isi_Parameter_PP ?? item.Isi_Parameter ?? item.Kolom_C ?? "").trim();
-    }
-    function hasAbsValue(item) {
-      if (!item) return false;
-      return [item.Isi_Parameter_ABS, item.Kolom_J, item.val_abs].some(v => v !== undefined && v !== null && String(v).trim() !== "");
-    }
-    function isVariantDiff(item) {
-      if (!item || getRowKind(item) !== "normal" || !hasAbsValue(item)) return false;
-      const pp = String(item.Isi_Parameter_PP ?? item.Isi_Parameter ?? item.Kolom_C ?? "").trim();
-      const abs = String(item.Isi_Parameter_ABS ?? item.Kolom_J ?? item.val_abs ?? "").trim();
-      return Boolean(pp && abs && pp !== abs);
-    }
-    function setMode(m) {
-      if (isSaving) return;
-      activeMode = isDigiforceOnly ? (m === "ABS" ? "ABS" : "PP") : (["PP","ABS"].includes(m) ? m : "ALL");
-      initFrame();
-    }
+    function getValByMode(item, mode) { return !item ? "" : getTargetColForMode(mode) === "J" ? String(item.Isi_Parameter_ABS ?? item.Kolom_J ?? item.val_abs ?? item.Isi_Parameter ?? "").trim() : String(item.Isi_Parameter_PP ?? item.Isi_Parameter ?? item.Kolom_C ?? "").trim(); }
+    function hasAbsValue(item) { return item ? [item.Isi_Parameter_ABS, item.Kolom_J, item.val_abs].some(v => v !== undefined && v !== null && String(v).trim() !== "") : false; }
+    function isVariantDiff(item) { if (!item || getRowKind(item) !== "normal" || !hasAbsValue(item)) return false; const pp = String(item.Isi_Parameter_PP ?? item.Isi_Parameter ?? item.Kolom_C ?? "").trim(), abs = String(item.Isi_Parameter_ABS ?? item.Kolom_J ?? item.val_abs ?? "").trim(); return Boolean(pp && abs && pp !== abs); }
+    function setMode(m) { if (isSaving) return; activeMode = isDigiforceOnly ? (m === "ABS" ? "ABS" : "PP") : (["PP","ABS"].includes(m) ? m : "ALL"); initFrame(); }
     function setSaveLock(active) {
       isSaving = Boolean(active);
-      const lock = document.getElementById("saveLock");
-      if (lock) { lock.classList.toggle("active", isSaving); lock.setAttribute("aria-hidden", isSaving ? "false" : "true"); }
-      const inp = document.getElementById("editParamVal");
-      const inpState = document.getElementById("editParamState");
-      const btnSimpan = document.getElementById("btnSimpanParam");
-      const btnBatal = document.getElementById("btnBatalEditParam");
-      if (inp) inp.disabled = isSaving;
-      if (inpState) inpState.disabled = isSaving;
-      if (btnBatal) btnBatal.disabled = isSaving;
-      if (btnSimpan) { btnSimpan.disabled = isSaving; btnSimpan.innerText = isSaving ? "Menyimpan..." : "Simpan Update"; }
+      const lock = document.getElementById("saveLock"); if (lock) { lock.classList.toggle("active", isSaving); lock.setAttribute("aria-hidden", isSaving ? "false" : "true"); }
+      ["editParamVal","editParamState","btnBatalEditParam"].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = isSaving; });
+      const btnSimpan = document.getElementById("btnSimpanParam"); if (btnSimpan) { btnSimpan.disabled = isSaving; btnSimpan.innerText = isSaving ? "Menyimpan..." : "Simpan Update"; }
     }
-    function getBaseList() {
-      if (!isRedMaterialMode() || isDigiforceOnly || activeMode === "ALL") return [...dataSheet];
-      return dataSheet.filter(x => getRowKind(x) !== "normal" || hasFlagK(x));
-    }
-    function computeFilteredData(q) {
-      const base = getBaseList();
-      if (!q) return base;
-      return base.filter(x =>
-        String(x.Nama_Recipe ?? "").toLowerCase().includes(q) ||
-        String(x.Isi_Parameter ?? "").toLowerCase().includes(q) ||
-        String(x.Kolom_J ?? "").toLowerCase().includes(q) ||
-        String(x.Fungsi_Detail ?? "").toLowerCase().includes(q) ||
-        getSatuan(x).toLowerCase().includes(q) ||
-        getState(x).toLowerCase().includes(q)
-      );
-    }
+    function getBaseList() { return (!isRedMaterialMode() || isDigiforceOnly || activeMode === "ALL") ? [...dataSheet] : dataSheet.filter(x => getRowKind(x) !== "normal" || hasFlagK(x)); }
+    function computeFilteredData(q) { const base = getBaseList(); if (!q) return base; return base.filter(x => String(x.Nama_Recipe ?? "").toLowerCase().includes(q) || String(x.Isi_Parameter ?? "").toLowerCase().includes(q) || String(x.Kolom_J ?? "").toLowerCase().includes(q) || String(x.Fungsi_Detail ?? "").toLowerCase().includes(q) || getSatuan(x).toLowerCase().includes(q) || getState(x).toLowerCase().includes(q)); }
 
     function renderData(rawJson) {
       try {
-        const obj = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson;
-        if (!obj || !Array.isArray(obj.rows)) return;
-
-        isWittmann = isArburg = isAssy2 = is8000 = isDigiforceOnly = isAssy1 = false;
-        isFallback8000 = true;
-        targetMesin = String(obj.mesin || "MESIN").trim();
-        const mNorm = normMesin(targetMesin);
-
-        isWittmann = mNorm.includes("WITTMAN");
-        isArburg = !isWittmann && (mNorm.includes("ARBURG") || mNorm.includes("MOLDING"));
-        isCoating = !isWittmann && !isArburg && mNorm.includes("COATING");
-        isHusky = !isWittmann && !isArburg && !isCoating && mNorm.includes("HUSKY");
+        const obj = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson; if (!obj || !Array.isArray(obj.rows)) return;
+        isWittmann = isArburg = isAssy2 = is8000 = isDigiforceOnly = isAssy1 = false; isFallback8000 = true;
+        targetMesin = String(obj.mesin || "MESIN").trim(); const mNorm = normMesin(targetMesin);
+        isWittmann = mNorm.includes("WITTMAN"); isArburg = !isWittmann && (mNorm.includes("ARBURG") || mNorm.includes("MOLDING"));
+        isCoating = !isWittmann && !isArburg && mNorm.includes("COATING"); isHusky = !isWittmann && !isArburg && !isCoating && mNorm.includes("HUSKY");
         isAssy2 = !isWittmann && !isArburg && !isCoating && !isHusky && (mNorm.includes("ASSEMBLY_2") || mNorm.endsWith("ASSY_2"));
         is8000 = !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && mNorm.includes("8000");
         isAssy1 = !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && !is8000 && (mNorm === "KALU_ASSEMBLY_1" || mNorm.includes("KALU_ASSEMBLY_1") || mNorm.endsWith("ASSY_1"));
         isDigiforceOnly = !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && !is8000 && !isAssy1 && mNorm.includes("DIGIFORCE");
         isFallback8000 = !isWittmann && !isArburg && !isCoating && !isHusky && !isAssy2 && !is8000 && !isAssy1 && !isDigiforceOnly;
-
-        if (isDigiforceOnly && activeMode === "ALL") activeMode = "PP";
-        else if (!isRedMaterialMode()) activeMode = "ALL";
-
+        if (isDigiforceOnly && activeMode === "ALL") activeMode = "PP"; else if (!isRedMaterialMode()) activeMode = "ALL";
         dataSheet = obj.rows;
         const q = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
         filteredData = computeFilteredData(q);
-        if (selectedRowIndex == null || !dataSheet.some(x => x.rowIndex === selectedRowIndex)) {
-          selectedRowIndex = dataSheet.length > 0 ? dataSheet[0].rowIndex : null;
-        }
-
+        if (selectedRowIndex == null || !dataSheet.some(x => x.rowIndex === selectedRowIndex)) selectedRowIndex = dataSheet.length > 0 ? dataSheet[0].rowIndex : null;
         const screen = document.getElementById("paramDetailScreen");
         screen.classList.remove("mode-arburg", "mode-coating", "mode-husky", "mode-assy2", "mode-digiforce", "mode-8000");
         screen.classList.add("mode-" + (isArburg ? "arburg" : isCoating ? "coating" : isHusky ? "husky" : isAssy2 ? "assy2" : isRedMaterialMode() ? "digiforce" : "8000"));
         document.getElementById("stdDock").style.display = "block";
         initFrame();
-      } catch (e) {
-        document.getElementById("screenWrapper").innerHTML = "<div style='padding:15px;background:#fff;color:red;'>Error JSON: " + escHtml(e.message) + "</div>";
-      }
+      } catch (e) { document.getElementById("screenWrapper").innerHTML = "<div style='padding:15px;background:#fff;color:red;'>Error JSON: " + escHtml(e.message) + "</div>"; }
     }
 
     function initFrame() {
-      const wrap = document.getElementById("screenWrapper");
-      const prevQ = (document.getElementById("searchInput")?.value) || "";
-      if (!dataSheet.length) {
-        wrap.innerHTML = `<div class="hmi-frame"><div class="machine-header"><span class="machine-title">${escHtml(targetMesin)}</span><span class="badge-count">0 Param</span></div><div class="empty-state" style="background:#fff;">Belum ada data di DB_Parameter_Master untuk mesin ini.</div></div>`;
-        updateDetail();
-        return;
-      }
-      if (isWittmann) {
-        wrap.innerHTML = `<div class="npp-frame"><div class="npp-header"><div class="npp-tab">${escHtml(targetMesin)}</div><span class="badge-count">${dataSheet.length} Data</span></div><div class="npp-search"><input type="text" id="searchInput" placeholder="Cari parameter / baris..." oninput="filterData()"></div><div class="npp-body" id="listContainer"></div></div>`;
-      } else if (isArburg) {
-        wrap.innerHTML = `<div class="arb-box"><div class="arb-header"><span>${escHtml(targetMesin)}</span><span style="color:#fde047;">${dataSheet.length} Param</span></div><div class="arb-search"><input type="text" id="searchInput" placeholder="Cari parameter..." oninput="filterData()"></div><div class="arb-list" id="listContainer"></div></div>`;
-      } else if (isCoating) {
-        wrap.innerHTML = `<div class="coat-frame"><div class="coat-header"><span class="coat-title">${escHtml(targetMesin)}</span><span class="badge-count">${dataSheet.length} Item</span></div><div class="coat-search"><input type="text" id="searchInput" placeholder="Cari parameter, value, atau satuan..." oninput="filterData()"></div><div class="coat-list" id="listContainer"></div></div>`;
-      } else if (isHusky) {
-        wrap.innerHTML = `<div class="husky-frame"><div class="husky-header"><span class="husky-title">${escHtml(targetMesin)}</span><span class="badge-count">${dataSheet.length} Param</span></div><div class="husky-search"><input type="text" id="searchInput" placeholder="Cari parameter, value, state, atau detail..." oninput="filterData()"></div><div class="husky-list" id="listContainer"></div></div>`;
-      } else {
+      const wrap = document.getElementById("screenWrapper"), prevQ = (document.getElementById("searchInput")?.value) || "";
+      if (!dataSheet.length) { wrap.innerHTML = `<div class="hmi-frame"><div class="machine-header"><span class="machine-title">${escHtml(targetMesin)}</span><span class="badge-count">0 Param</span></div><div class="empty-state" style="background:#fff;">Belum ada data di DB_Parameter_Master untuk mesin ini.</div></div>`; updateDetail(); return; }
+      if (isWittmann) wrap.innerHTML = `<div class="npp-frame"><div class="npp-header"><div class="npp-tab">${escHtml(targetMesin)}</div><span class="badge-count">${dataSheet.length} Data</span></div><div class="npp-search"><input type="text" id="searchInput" placeholder="Cari parameter / baris..." oninput="filterData()"></div><div class="npp-body" id="listContainer"></div></div>`;
+      else if (isArburg) wrap.innerHTML = `<div class="arb-box"><div class="arb-header"><span>${escHtml(targetMesin)}</span><span style="color:#fde047;">${dataSheet.length} Param</span></div><div class="arb-search"><input type="text" id="searchInput" placeholder="Cari parameter..." oninput="filterData()"></div><div class="arb-list" id="listContainer"></div></div>`;
+      else if (isCoating) wrap.innerHTML = `<div class="coat-frame"><div class="coat-header"><span class="coat-title">${escHtml(targetMesin)}</span><span class="badge-count">${dataSheet.length} Item</span></div><div class="coat-search"><input type="text" id="searchInput" placeholder="Cari parameter, value, atau satuan..." oninput="filterData()"></div><div class="coat-list" id="listContainer"></div></div>`;
+      else if (isHusky) wrap.innerHTML = `<div class="husky-frame"><div class="husky-header"><span class="husky-title">${escHtml(targetMesin)}</span><span class="badge-count">${dataSheet.length} Param</span></div><div class="husky-search"><input type="text" id="searchInput" placeholder="Cari parameter, value, state, atau detail..." oninput="filterData()"></div><div class="husky-list" id="listContainer"></div></div>`;
+      else {
         const isRed = isRedMaterialMode(), cAll = dataSheet.filter(x => getRowKind(x) === "normal").length, cFlag = countFlagged();
         let varBar = '';
-        if (isRed && isDigiforceOnly) {
-          const eff = getEffectiveMode();
-          varBar = `<div class="variant-bar"><span class="variant-label">MATERIAL:</span><button type="button" class="var-pill ${eff==="PP"?"active":""}" onclick="setMode('PP')">PP (C)</button><button type="button" class="var-pill ${eff==="ABS"?"active":""}" onclick="setMode('ABS')">ABS (J)</button></div>`;
-        } else if (isRed && isAssy1) {
-          varBar = `<div class="variant-bar"><span class="variant-label">FLAG</span><button type="button" class="var-pill ${activeMode==="ALL"?"active":""}" onclick="setMode('ALL')">All (${cAll})</button><button type="button" class="var-pill ${activeMode==="PP"?"active":""}" onclick="setMode('PP')">PP (${cFlag})</button><button type="button" class="var-pill ${activeMode==="ABS"?"active":""}" onclick="setMode('ABS')">ABS (${cFlag})</button></div>`;
-        }
+        if (isRed && isDigiforceOnly) { const eff = getEffectiveMode(); varBar = `<div class="variant-bar"><span class="variant-label">MATERIAL:</span><button type="button" class="var-pill ${eff==="PP"?"active":""}" onclick="setMode('PP')">PP (C)</button><button type="button" class="var-pill ${eff==="ABS"?"active":""}" onclick="setMode('ABS')">ABS (J)</button></div>`; }
+        else if (isRed && isAssy1) { varBar = `<div class="variant-bar"><span class="variant-label">FLAG</span><button type="button" class="var-pill ${activeMode==="ALL"?"active":""}" onclick="setMode('ALL')">All (${cAll})</button><button type="button" class="var-pill ${activeMode==="PP"?"active":""}" onclick="setMode('PP')">PP (${cFlag})</button><button type="button" class="var-pill ${activeMode==="ABS"?"active":""}" onclick="setMode('ABS')">ABS (${cFlag})</button></div>`; }
         const hdrBadge = (isRed && isAssy1 && activeMode !== "ALL") ? (filteredData.filter(x => getRowKind(x) === "normal").length + ' / ' + cAll + ' Param') : (dataSheet.length + ' Param');
         wrap.innerHTML = `<div class="hmi-frame"><div class="machine-header"><span class="machine-title">${escHtml(targetMesin)}</span><span class="badge-count">${hdrBadge}</span></div><div class="search-bar"><input type="text" id="searchInput" placeholder="Cari parameter..." oninput="filterData()"></div>${varBar}<div class="table-header"><div>PARAMETER</div><div>VALUE</div><div>UNIT</div></div><div class="param-container" id="listContainer"></div></div>`;
       }
-      const inp = document.getElementById("searchInput");
-      if (inp && prevQ) inp.value = prevQ;
-      filteredData = computeFilteredData(prevQ.trim().toLowerCase());
-      renderList();
+      const inp = document.getElementById("searchInput"); if (inp && prevQ) inp.value = prevQ;
+      filteredData = computeFilteredData(prevQ.trim().toLowerCase()); renderList();
     }
 
-    function filterData() {
-      filteredData = computeFilteredData((document.getElementById("searchInput")?.value || "").trim().toLowerCase());
-      renderList();
-    }
-
-    function highlightCode(text) {
-      return escHtml(text)
-        .replace(/ (IF|ELSE|ENDIF|JMP|CALL|SUBR|RET|WAIT|AND) /g, '<span class="kw-blue">$1</span>')
-        .replace(/( [XYZC]:|\*[XYZC]:|R3D|VMAX|TIME|PERMIT IMM:|FG_VAC)/g, '<span class="kw-purple">$1</span>');
-    }
+    function filterData() { filteredData = computeFilteredData((document.getElementById("searchInput")?.value || "").trim().toLowerCase()); renderList(); }
+    function highlightCode(text) { return escHtml(text).replace(/ (IF|ELSE|ENDIF|JMP|CALL|SUBR|RET|WAIT|AND) /g, '<span class="kw-blue">$1</span>').replace(/( [XYZC]:|\*[XYZC]:|R3D|VMAX|TIME|PERMIT IMM:|FG_VAC)/g, '<span class="kw-purple">$1</span>'); }
 
     function renderList() {
-      const c = document.getElementById("listContainer");
-      if (!c) return;
-      c.innerHTML = "";
-      if (!filteredData.length) {
-        c.innerHTML = `<div style='padding:15px;background:${(isArburg || is8000 || isFallback8000) ? "#1e293b;color:#f8fafc" : "#fff;color:#0f172a"};'>Data tidak ditemukan.</div>`;
-        updateDetail();
-        return;
-      }
-
+      const c = document.getElementById("listContainer"); if (!c) return; c.innerHTML = "";
+      if (!filteredData.length) { c.innerHTML = `<div style='padding:15px;background:${(isArburg || is8000 || isFallback8000) ? "#1e293b;color:#f8fafc" : "#fff;color:#0f172a"};'>Data tidak ditemukan.</div>`; updateDetail(); return; }
       filteredData.forEach(item => {
-        const isSel = item.rowIndex === selectedRowIndex;
-        const kind = getRowKind(item);
-        const recipeTxt = String(item.Nama_Recipe ?? "");
-        const row = document.createElement("div");
-
+        const isSel = item.rowIndex === selectedRowIndex, kind = getRowKind(item), recipeTxt = String(item.Nama_Recipe ?? ""), row = document.createElement("div");
         if (isArburg) {
-          if (kind === "header") {
-            row.className = "arb-item is-header" + (isSel ? " selected" : "");
-            row.innerHTML = `<span class="lbl">${escHtml(recipeTxt)}</span><span class="badge-hdr">Header</span>`;
-          } else if (kind === "subheader") {
-            row.className = "arb-item is-subheader" + (isSel ? " selected" : "");
-            row.innerHTML = `<span class="lbl">${escHtml(recipeTxt)}</span><span class="badge-sub">Sub-Header</span>`;
-          } else {
-            const unitTxt = getSatuan(item);
-            row.className = "arb-item" + (isSel ? " selected" : "");
-            row.innerHTML = `<span class="lbl">${escHtml(recipeTxt)}</span><span class="val-wrap"><span class="val">${escHtml(item.Isi_Parameter || "-")}</span>${unitTxt ? `<span class="unit">${escHtml(unitTxt)}</span>` : ""}</span>`;
-          }
+          if (kind === "header") { row.className = "arb-item is-header" + (isSel ? " selected" : ""); row.innerHTML = `<span class="lbl">${escHtml(recipeTxt)}</span><span class="badge-hdr">Header</span>`; }
+          else if (kind === "subheader") { row.className = "arb-item is-subheader" + (isSel ? " selected" : ""); row.innerHTML = `<span class="lbl">${escHtml(recipeTxt)}</span><span class="badge-sub">Sub-Header</span>`; }
+          else { const unitTxt = getSatuan(item); row.className = "arb-item" + (isSel ? " selected" : ""); row.innerHTML = `<span class="lbl">${escHtml(recipeTxt)}</span><span class="val-wrap"><span class="val">${escHtml(item.Isi_Parameter || "-")}</span>${unitTxt ? `<span class="unit">${escHtml(unitTxt)}</span>` : ""}</span>`; }
         } else if (isHusky) {
-          const valTxt = String(item.Isi_Parameter ?? "").trim();
-          const unitTxt = getSatuan(item);
-          const stateTxt = getState(item);
-          const detailTxt = String(item.Fungsi_Detail ?? "").trim();
+          const valTxt = String(item.Isi_Parameter ?? "").trim(), unitTxt = getSatuan(item), stateTxt = getState(item), detailTxt = String(item.Fungsi_Detail ?? "").trim();
           const valCls = isOnValue(valTxt) ? "husky-val is-on" : (isOffValue(valTxt) ? "husky-val is-off" : "husky-val");
           row.className = "husky-card" + (isSel ? " selected" : "");
           row.innerHTML = `<div class="husky-top"><div class="husky-param">${escHtml(recipeTxt)}</div><div class="husky-badges"><span class="${valCls}">${escHtml((valTxt || "-") + (unitTxt ? " " + unitTxt : ""))}</span>${stateTxt ? `<span class="husky-state">State: ${escHtml(stateTxt)}</span>` : ""}</div></div>${detailTxt ? `<div class="husky-detail">${escHtml(detailTxt)}</div>` : ""}`;
         } else if (isCoating) {
-          const valTxt = String(item.Isi_Parameter ?? "").trim();
-          const unitTxt = getSatuan(item);
-          const funcTxt = String(item.Fungsi_Detail ?? "").trim();
-          if (kind === "header" || kind === "subheader") {
-            row.className = "coat-card " + (kind === "header" ? "is-header" : "is-subheader") + (isSel ? " selected" : "");
-            row.innerHTML = `<div class="coat-top"><div class="coat-param">${escHtml(recipeTxt)}</div><span class="coat-tag">${kind === "header" ? "Header" : "Sub-Header"}</span></div>`;
-          } else {
-            const valCls = isOnValue(valTxt) ? "coat-val is-on" : (isOffValue(valTxt) ? "coat-val is-off" : "coat-val");
-            row.className = "coat-card" + (isSel ? " selected" : "");
-            row.innerHTML = `<div class="coat-top"><div class="coat-param">${escHtml(recipeTxt)} <span style="color:#64748b;font-weight:600;">:</span> <span class="${valCls}">${escHtml((valTxt || "-") + (unitTxt ? " " + unitTxt : ""))}</span></div></div>${funcTxt ? `<div class="coat-subline"><span>${escHtml(funcTxt)}</span></div>` : ""}`;
-          }
+          const valTxt = String(item.Isi_Parameter ?? "").trim(), unitTxt = getSatuan(item), funcTxt = String(item.Fungsi_Detail ?? "").trim();
+          if (kind === "header" || kind === "subheader") { row.className = "coat-card " + (kind === "header" ? "is-header" : "is-subheader") + (isSel ? " selected" : ""); row.innerHTML = `<div class="coat-top"><div class="coat-param">${escHtml(recipeTxt)}</div><span class="coat-tag">${kind === "header" ? "Header" : "Sub-Header"}</span></div>`; }
+          else { const valCls = isOnValue(valTxt) ? "coat-val is-on" : (isOffValue(valTxt) ? "coat-val is-off" : "coat-val"); row.className = "coat-card" + (isSel ? " selected" : ""); row.innerHTML = `<div class="coat-top"><div class="coat-param">${escHtml(recipeTxt)} <span style="color:#64748b;font-weight:600;">:</span> <span class="${valCls}">${escHtml((valTxt || "-") + (unitTxt ? " " + unitTxt : ""))}</span></div></div>${funcTxt ? `<div class="coat-subline"><span>${escHtml(funcTxt)}</span></div>` : ""}`; }
         } else if (isWittmann) {
-          const m = recipeTxt.match(/^(\d{3,4})(?:\s+(.*))?$/);
-          const lineNum = m ? m[1] : (recipeTxt || "•");
-          const rawCode = (m && m[2]) ? m[2].trim() : "";
+          const m = recipeTxt.match(/^(\d{3,4})(?:\s+(.*))?$/), lineNum = m ? m[1] : (recipeTxt || "•"), rawCode = (m && m[2]) ? m[2].trim() : "";
           let valTxt = (item.Isi_Parameter !== undefined && String(item.Isi_Parameter).trim() !== "") ? String(item.Isi_Parameter).trim() : "";
-          const unitTxt = getSatuan(item);
-          let codeTxt = rawCode;
-          if (!codeTxt && valTxt) {
-            const eqMatch = valTxt.match(/^([^=]+?=)\s*(.+)$/);
-            if (eqMatch) { codeTxt = eqMatch[1].trim(); valTxt = eqMatch[2].trim(); }
-            else {
-              const colonMatch = valTxt.match(/^([A-Z0-9_\- ]+:)\s*(.+)$/i);
-              if (colonMatch && colonMatch[1].length <= 28) { codeTxt = colonMatch[1].trim(); valTxt = colonMatch[2].trim(); }
-              else { codeTxt = valTxt; valTxt = ""; }
-            }
-          }
+          const unitTxt = getSatuan(item); let codeTxt = rawCode;
+          if (!codeTxt && valTxt) { const eqMatch = valTxt.match(/^([^=]+?=)\s*(.+)$/); if (eqMatch) { codeTxt = eqMatch[1].trim(); valTxt = eqMatch[2].trim(); } else { const colonMatch = valTxt.match(/^([A-Z0-9_\- ]+:)\s*(.+)$/i); if (colonMatch && colonMatch[1].length <= 28) { codeTxt = colonMatch[1].trim(); valTxt = colonMatch[2].trim(); } else { codeTxt = valTxt; valTxt = ""; } } }
           row.className = "npp-row" + (isSel ? " selected" : "");
           row.innerHTML = `<div class="npp-gutter">${escHtml(lineNum)}</div><div class="npp-code">${codeTxt ? `<span>${highlightCode(codeTxt)}</span>` : ""}${valTxt ? `<span class="kw-val">${escHtml(valTxt + (unitTxt ? " " + unitTxt : ""))}</span>` : ""}</div>`;
         } else {
           const isRed = isRedMaterialMode(), eff = getEffectiveMode(), valTxt = isRed ? getValByMode(item, eff) : String(item.Isi_Parameter ?? "").trim(), unitTxt = getSatuan(item);
-          if (kind === "header") {
-            row.className = "param-row is-header" + (isSel ? " selected" : "");
-            row.innerHTML = `<div class="cell-name">${escHtml(recipeTxt)}</div><div class="cell-val">Header</div>`;
-          } else if (kind === "subheader") {
-            row.className = "param-row is-subheader" + (isSel ? " selected" : "");
-            row.innerHTML = `<div class="cell-name">${escHtml(recipeTxt)}</div><div class="cell-val">Sub-Header</div>`;
-          } else {
-            const onCls = ((isAssy2 || is8000 || isFallback8000) && isOnValue(valTxt)) ? " is-on" : "";
-            const diffBadge = (isRed && isVariantDiff(item)) ? '<span class="var-diff">beda</span>' : '';
-            row.className = "param-row" + onCls + (isSel ? " selected" : "");
-            row.innerHTML = `<div class="cell-name">${escHtml(recipeTxt)}${diffBadge}</div><div class="cell-val">${escHtml(valTxt || "-")}</div><div class="cell-unit">${escHtml(unitTxt || "-")}</div>`;
-          }
+          if (kind === "header") { row.className = "param-row is-header" + (isSel ? " selected" : ""); row.innerHTML = `<div class="cell-name">${escHtml(recipeTxt)}</div><div class="cell-val">Header</div>`; }
+          else if (kind === "subheader") { row.className = "param-row is-subheader" + (isSel ? " selected" : ""); row.innerHTML = `<div class="cell-name">${escHtml(recipeTxt)}</div><div class="cell-val">Sub-Header</div>`; }
+          else { const onCls = ((isAssy2 || is8000 || isFallback8000) && isOnValue(valTxt)) ? " is-on" : "", diffBadge = (isRed && isVariantDiff(item)) ? '<span class="var-diff">beda</span>' : ''; row.className = "param-row" + onCls + (isSel ? " selected" : ""); row.innerHTML = `<div class="cell-name">${escHtml(recipeTxt)}${diffBadge}</div><div class="cell-val">${escHtml(valTxt || "-")}</div><div class="cell-unit">${escHtml(unitTxt || "-")}</div>`; }
         }
-        row.onclick = () => {
-          if (isSaving) return;
-          selectedRowIndex = item.rowIndex;
-          renderList();
-        };
+        row.onclick = () => { if (isSaving) return; selectedRowIndex = item.rowIndex; renderList(); };
         c.appendChild(row);
       });
       updateDetail();
     }
 
     const getSelected = () => dataSheet.find(x => x.rowIndex === selectedRowIndex) || filteredData[0] || null;
-
     function updateDetail() {
       const curr = getSelected(), kind = getRowKind(curr), unitTxt = getSatuan(curr), canEdit = isEditableRow(curr);
-      const btnEdit = document.getElementById("btnEditDock");
-      if (btnEdit) { btnEdit.disabled = !curr || !canEdit; btnEdit.title = canEdit ? "Edit nilai parameter" : "Header / Sub-Header tidak bisa diedit"; }
+      const btnEdit = document.getElementById("btnEditDock"); if (btnEdit) { btnEdit.disabled = !curr || !canEdit; btnEdit.title = canEdit ? "Edit nilai parameter" : "Header / Sub-Header tidak bisa diedit"; }
       if (!curr) { document.getElementById("viewName").innerText = "-"; document.getElementById("viewFunc").innerText = "-"; return; }
       const isRed = isRedMaterialMode(), eff = getEffectiveMode(), valTxt = isRed ? getValByMode(curr, eff) : String(curr.Isi_Parameter ?? "").trim();
-      const titleTxt = kind !== "normal"
-        ? `${curr.Nama_Recipe} [${kind === "header" ? "Header" : "Sub-Header"} - Read Only]`
-        : `${curr.Nama_Recipe}${isRed ? ` [${eff}]` : ""} = ${valTxt || "-"}${unitTxt ? " " + unitTxt : ""}`;
-      document.getElementById("viewName").innerText = titleTxt;
+      document.getElementById("viewName").innerText = kind !== "normal" ? `${curr.Nama_Recipe} [${kind === "header" ? "Header" : "Sub-Header"} - Read Only]` : `${curr.Nama_Recipe}${isRed ? ` [${eff}]` : ""} = ${valTxt || "-"}${unitTxt ? " " + unitTxt : ""}`;
       document.getElementById("viewFunc").innerText = String(curr.Fungsi_Detail ?? "").trim() || (kind !== "normal" ? "Pembatas station, tidak dapat diedit." : "Belum ada keterangan fungsi.");
     }
 
     function clearEditParamWarning() { const el = document.getElementById("editParamWarning"); el.style.display = "none"; el.textContent = ""; }
     function showEditParamWarning(msg) { const el = document.getElementById("editParamWarning"); el.textContent = msg; el.style.display = "block"; }
-
-    function forceCloseEditParam() {
-      clearTimeout(saveParamTimer);
-      saveParamTimer = null;
-      setSaveLock(false);
-      document.getElementById("modalEditParam").classList.remove("active");
-      clearEditParamWarning();
-      syncNavBridge();
-    }
+    function forceCloseEditParam() { clearTimeout(saveParamTimer); saveParamTimer = null; setSaveLock(false); document.getElementById("modalEditParam").classList.remove("active"); clearEditParamWarning(); syncNavBridge(); }
 
     function bukaEdit() {
-      if (isSaving) return;
-      const curr = getSelected();
-      if (!curr || !isEditableRow(curr)) return showToast("Header / Sub-Header tidak bisa diedit", "error");
-      setSaveLock(false);
-      clearEditParamWarning();
+      if (isSaving) return; const curr = getSelected(); if (!curr || !isEditableRow(curr)) return showToast("Header / Sub-Header tidak bisa diedit", "error");
+      setSaveLock(false); clearEditParamWarning();
       const isRed = isRedMaterialMode(), eff = getEffectiveMode(), col = getTargetColForMode(eff);
       document.getElementById("editParamName").value = curr.Nama_Recipe ?? "";
-      document.getElementById("labelEditParamVal").textContent = isRed ? (col === "J" ? "NILAI BARU" : "NILAI BARU") : "NILAI BARU";
+      document.getElementById("labelEditParamVal").textContent = "NILAI BARU";
       document.getElementById("editParamVal").value = isRed ? getValByMode(curr, eff) : (curr.Isi_Parameter ?? "");
       document.getElementById("editParamUnit").value = getSatuan(curr) || "-";
-      const grp = document.getElementById("groupEditParamState");
-      grp.style.display = isHusky ? "block" : "none";
+      document.getElementById("groupEditParamState").style.display = isHusky ? "block" : "none";
       document.getElementById("editParamState").value = getState(curr);
-      document.getElementById("modalEditParam").classList.add("active");
-      syncNavBridge();
+      document.getElementById("modalEditParam").classList.add("active"); syncNavBridge();
     }
 
     function onSaveSuccess(rowIndex, newVal, fungsi, newState) {
       forceCloseEditParam();
-      const item = dataSheet.find(x => Number(x.rowIndex) === Number(rowIndex));
-      const isRed = isRedMaterialMode(), eff = getEffectiveMode(), col = getTargetColForMode(eff);
+      const item = dataSheet.find(x => Number(x.rowIndex) === Number(rowIndex)), isRed = isRedMaterialMode(), eff = getEffectiveMode(), col = getTargetColForMode(eff);
       if (item) {
-        if (isRed) {
-          if (col === "J") { item.Kolom_J = String(newVal ?? ""); item.Isi_Parameter_ABS = String(newVal ?? ""); }
-          else { item.Isi_Parameter = String(newVal ?? ""); item.Isi_Parameter_PP = String(newVal ?? ""); item.Kolom_C = String(newVal ?? ""); }
-        } else {
-          item.Isi_Parameter = String(newVal ?? "");
-        }
+        if (isRed) { if (col === "J") { item.Kolom_J = String(newVal ?? ""); item.Isi_Parameter_ABS = String(newVal ?? ""); } else { item.Isi_Parameter = String(newVal ?? ""); item.Isi_Parameter_PP = String(newVal ?? ""); item.Kolom_C = String(newVal ?? ""); } }
+        else item.Isi_Parameter = String(newVal ?? "");
         if (newState !== undefined && newState !== null) { item.State = String(newState); item.Kolom_I = String(newState); }
         if (fungsi !== undefined && fungsi !== null && String(fungsi).trim() !== "") item.Fungsi_Detail = String(fungsi);
         selectedRowIndex = item.rowIndex;
       }
-      renderList();
-      showToast("Parameter berhasil diperbarui!", "success");
+      renderList(); showToast("Parameter berhasil diperbarui!", "success");
     }
 
-    function onSaveError(msg) {
-      forceCloseEditParam();
-      showToast("Gagal menyimpan: " + (msg || "Cek koneksi internet"), "error");
-    }
+    function onSaveError(msg) { forceCloseEditParam(); showToast("Gagal menyimpan: " + (msg || "Cek koneksi internet"), "error"); }
 
     async function simpanEditParam() {
-      if (isSaving) return;
-      const curr = getSelected();
-      if (!curr || !isEditableRow(curr)) return;
-      const isRed = isRedMaterialMode(), eff = getEffectiveMode(), col = getTargetColForMode(eff);
-      const newVal = document.getElementById("editParamVal").value.trim();
-      const oldVal = isRed ? getValByMode(curr, eff) : String(curr.Isi_Parameter ?? "").trim();
-      const stateVal = isHusky ? document.getElementById("editParamState").value.trim() : undefined;
-      const oldState = isHusky ? getState(curr) : "";
+      if (isSaving) return; const curr = getSelected(); if (!curr || !isEditableRow(curr)) return;
+      const isRed = isRedMaterialMode(), eff = getEffectiveMode(), col = getTargetColForMode(eff), newVal = document.getElementById("editParamVal").value.trim();
+      const oldVal = isRed ? getValByMode(curr, eff) : String(curr.Isi_Parameter ?? "").trim(), stateVal = isHusky ? document.getElementById("editParamState").value.trim() : undefined, oldState = isHusky ? getState(curr) : "";
       if (!newVal) return showEditParamWarning("Nilai baru tidak boleh kosong.");
-      if (newVal.toLowerCase() === oldVal.toLowerCase() && (!isHusky || String(stateVal).toLowerCase() === oldState.toLowerCase())) {
-        return showEditParamWarning("Nilai baru dan state sama dengan nilai saat ini.");
-      }
-
-      clearEditParamWarning();
-      setSaveLock(true);
-      clearTimeout(saveParamTimer);
+      if (newVal.toLowerCase() === oldVal.toLowerCase() && (!isHusky || String(stateVal).toLowerCase() === oldState.toLowerCase())) return showEditParamWarning("Nilai baru dan state sama dengan nilai saat ini.");
+      clearEditParamWarning(); setSaveLock(true); clearTimeout(saveParamTimer);
       saveParamTimer = setTimeout(() => { onSaveError("Timeout simpan, cek koneksi atau server."); }, 12000);
-
-      const res = await callApi({
-        action: "updateParameter",
-        rowIndex: curr.rowIndex,
-        mesin: curr.Mesin || selectedMachine?.keyword_script || targetMesin,
-        param: curr.Nama_Recipe,
-        newVal,
-        variant: isRed ? eff : undefined,
-        targetCol: isRed ? col : undefined,
-        state: stateVal,
-        user: currentUser?.username || "Teknisi"
-      }, "Menyimpan parameter...", { silentLoader: true });
-
-      clearTimeout(saveParamTimer);
-      saveParamTimer = null;
-
+      const res = await callApi({ action: "updateParameter", rowIndex: curr.rowIndex, mesin: curr.Mesin || selectedMachine?.keyword_script || targetMesin, param: curr.Nama_Recipe, newVal, variant: isRed ? eff : undefined, targetCol: isRed ? col : undefined, state: stateVal, user: currentUser?.username || "Teknisi" }, "Menyimpan parameter...", { silentLoader: true });
+      clearTimeout(saveParamTimer); saveParamTimer = null;
       if (res && res.status === "success") {
-        if (selectedMachine && offlineDb.parametersByMachine) {
-          const updatedRows = resolveMachineParamRows(selectedMachine);
-          if (updatedRows.length) dataSheet = updatedRows;
-        }
+        if (selectedMachine && offlineDb.parametersByMachine) { const updatedRows = resolveMachineParamRows(selectedMachine); if (updatedRows.length) dataSheet = updatedRows; }
         onSaveSuccess(curr.rowIndex, newVal, curr.Fungsi_Detail, stateVal);
-        filteredData = computeFilteredData((document.getElementById("searchInput")?.value || "").trim().toLowerCase());
-        renderList();
-      } else {
-        onSaveError(res?.message);
-      }
+        filteredData = computeFilteredData((document.getElementById("searchInput")?.value || "").trim().toLowerCase()); renderList();
+      } else onSaveError(res?.message);
     }
 
     function renderParamHistory(rawJson) {
-      clearTimeout(histParamTimer);
-      histParamTimer = null;
-      const box = document.getElementById("histParamContent");
-      if (!box) return;
+      clearTimeout(histParamTimer); histParamTimer = null; const box = document.getElementById("histParamContent"); if (!box) return;
       try {
-        let obj = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson;
-        if (typeof obj === "string") obj = JSON.parse(obj);
+        let obj = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson; if (typeof obj === "string") obj = JSON.parse(obj);
         if (obj && obj.status === "error") { box.innerHTML = `<p style='color:#dc2626;'>${escHtml(obj.message || "Gagal memuat riwayat.")}</p>`; return; }
         const logs = Array.isArray(obj) ? obj : (obj?.data?.logs || obj?.logs || []);
         if (!logs.length) { box.innerHTML = "<p style='color:#64748b;'>Belum ada riwayat perubahan.</p>"; return; }
-        box.innerHTML = logs.map(l => `<div class="hist-item"><b>${escHtml(l.waktu ?? "-")}</b> — <span style="color:#1d4ed8;font-weight:700;">${escHtml(l.user ?? "Teknisi")}</span><br>Nilai: <b>${escHtml(l.lama ?? "-")}</b> &rarr; <b style="color:#16a34a;">${escHtml(l.baru ?? "-")}</b>${l.fungsi ? `<div class="hist-note">${escHtml(l.fungsi)}</div>` : ""}</div>`).join("");
-      } catch (e) {
-        box.innerHTML = `<p style='color:#dc2626;'>Gagal memuat riwayat: ${escHtml(e.message)}</p>`;
-      }
+        box.innerHTML = logs.map(l => `<div class="hist-item"><b>${escHtml(l.waktu ?? "-")}</b> — <span style="color:#1d4ed8;font-weight:700;">${escHtml(l.user ?? "Teknisi")}</span><br>Perubahan: <span style="color:#dc2626;text-decoration:line-through;">${escHtml(l.lama ?? "-")}</span> → <span style="color:#16a34a;font-weight:700;">${escHtml(l.baru ?? "-")}</span>${l.catatan ? `<div class="hist-note">${escHtml(l.catatan)}</div>` : ""}</div>`).join("");
+      } catch (e) { box.innerHTML = `<p style='color:#dc2626;'>Gagal memuat riwayat: ${escHtml(e.message)}</p>`; }
     }
 
     async function bukaHistory() {
-      if (isSaving) return;
-      const curr = getSelected();
-      if (!curr) return;
-      const box = document.getElementById("histParamContent");
-      box.innerHTML = "Memuat riwayat...";
-      document.getElementById("modalHistParam").classList.add("active");
-      syncNavBridge();
-
-      clearTimeout(histParamTimer);
-      histParamTimer = setTimeout(() => {
-        const el = document.getElementById("histParamContent");
-        if (el && el.innerHTML.includes("Memuat riwayat")) el.innerHTML = "<p style='color:#dc2626;'>Timeout memuat riwayat.</p>";
-      }, 12000);
-
-      const res = await callApi({
-        action: "getParamHistory",
-        mesin: curr.Mesin || selectedMachine?.keyword_script || targetMesin,
-        param: curr.Nama_Recipe,
-        variant: isRedMaterialMode() ? getEffectiveMode() : undefined
-      }, "Memuat riwayat...", { silentLoader: true });
-
-      renderParamHistory(res || { status: "error", message: "Tidak ada respon server." });
+      const curr = getSelected(); if (!curr) return;
+      document.getElementById("histParamContent").innerHTML = "Memuat riwayat...";
+      document.getElementById("modalHistParam").classList.add("active"); syncNavBridge();
+      clearTimeout(histParamTimer); histParamTimer = setTimeout(() => { renderParamHistory({ status: "error", message: "Timeout memuat riwayat. Coba lagi." }); }, 12000);
+      const res = await callApi({ action: "getParameterHistory", rowIndex: curr.rowIndex, mesin: curr.Mesin || selectedMachine?.keyword_script || targetMesin, param: curr.Nama_Recipe }, "Memuat riwayat...", { silentLoader: true });
+      renderParamHistory(res || { status: "error", message: "Gagal memuat riwayat." });
     }
-
-    window.renderData = renderData;
-    window.renderHistory = renderParamHistory;
-    window.forceCloseEdit = forceCloseEditParam;
-    window.onSaveSuccess = onSaveSuccess;
-    window.onSaveError = onSaveError;
-    window.clearEditWarning = clearEditParamWarning;
   </script>
 </body>
 </html>
