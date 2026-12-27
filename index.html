@@ -573,6 +573,7 @@
             <div>
               <div style="font-size: 12.5px; opacity: 0.85;">Halo,</div>
               <h2 id="displayUsername" style="font-size: 21px; font-weight: 800;">User</h2>
+              <div class="user-badge" id="displayLevel">Level 1</div>
             </div>
           </div>
           <div class="topbar-actions">
@@ -756,7 +757,7 @@
         </div>
         <div id="subAccPerm" class="card-box hidden">
           <div style="font-size:15px; font-weight:800; margin-bottom:4px; color:#1e1b4b;">Pengaturan Hak Akses Menu per Level</div>
-          <div style="font-size:12px; color:var(--muted); margin-bottom:12px;">Khusus Level 3. Pilih level target, lalu aktifkan/matikan menu yang boleh diakses.</div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:12px;">Sinkron DB_Level (fokus enable/disable menu saja, isi menu tidak disentuh). Level 3 selalu aktif semua menu.</div>
           <div class="perm-level-bar">
             <button type="button" id="permLvlBtn1" class="perm-level-btn active" onclick="selectPermissionLevel(1)">Level 1</button>
             <button type="button" id="permLvlBtn2" class="perm-level-btn" onclick="selectPermissionLevel(2)">Level 2</button>
@@ -1131,16 +1132,17 @@
     const CACHE_KEY = "kalu_offline_db_v1";
     const PERM_CACHE_KEY = "kalu_menu_permissions_v1";
 
+    // Sinkron dengan sheet DB_Level (kolom menu: input, output, history, usage, drawing, parameter, datasheet, note, tutorial)
     const MENU_PERMISSION_ITEMS = [
-      { key: "input", label: "Input", desc: "Tambah jenis & input stok", cardId: "cardMenuInput" },
-      { key: "output", label: "Output", desc: "Pemakaian barang", cardId: "cardMenuOutput" },
-      { key: "history", label: "History", desc: "Log input & pakai", cardId: "cardMenuHistory" },
-      { key: "usage", label: "Chart", desc: "Grafik pemakaian part", cardId: "cardMenuUsage" },
-      { key: "drawing", label: "Drawing", desc: "Skema & part mesin", cardId: "cardMenuDrawing" },
-      { key: "parameter", label: "Parameter", desc: "Daftar mesin aktif", cardId: "cardMenuParameter" },
-      { key: "datasheet", label: "Datasheet", desc: "Dokumentasi teknis", cardId: "cardMenuDatasheet" },
-      { key: "note", label: "Note", desc: "Catatan kerja", cardId: "cardMenuNote" },
-      { key: "tutorial", label: "Tutorial", desc: "Panduan singkat", cardId: "cardMenuTutorial" }
+      { key: "input", label: "Input", desc: "DB_Level: input", cardId: "cardMenuInput" },
+      { key: "output", label: "Output", desc: "DB_Level: output", cardId: "cardMenuOutput" },
+      { key: "history", label: "History", desc: "DB_Level: history", cardId: "cardMenuHistory" },
+      { key: "usage", label: "Chart", desc: "DB_Level: usage", cardId: "cardMenuUsage" },
+      { key: "drawing", label: "Drawing", desc: "DB_Level: drawing", cardId: "cardMenuDrawing" },
+      { key: "parameter", label: "Parameter", desc: "DB_Level: parameter", cardId: "cardMenuParameter" },
+      { key: "datasheet", label: "Datasheet", desc: "DB_Level: datasheet", cardId: "cardMenuDatasheet" },
+      { key: "note", label: "Note", desc: "DB_Level: note", cardId: "cardMenuNote" },
+      { key: "tutorial", label: "Tutorial", desc: "DB_Level: tutorial", cardId: "cardMenuTutorial" }
     ];
 
     const DEFAULT_MENU_PERMISSIONS = {
@@ -1156,6 +1158,29 @@
         1: Object.assign({}, DEFAULT_MENU_PERMISSIONS[1]),
         2: Object.assign({}, DEFAULT_MENU_PERMISSIONS[2])
       };
+    }
+
+
+    function extractDbLevelPermissions(payload) {
+      if (!payload || typeof payload !== "object") return null;
+      const raw = payload.dbLevel || payload.DB_Level || payload.menuPermissions || (payload.data && (payload.data.dbLevel || payload.data.DB_Level || payload.data.menuPermissions));
+      if (!raw) return null;
+      if (Array.isArray(raw)) {
+        const out = cloneDefaultPermissions();
+        raw.forEach(row => {
+          const lvl = resolveLevelNumber(row.level ?? row.Level ?? row.role);
+          if (lvl !== 1 && lvl !== 2) return;
+          const menuKey = String(row.menu ?? row.Menu ?? row.key ?? "").trim().toLowerCase();
+          if (!menuKey) return;
+          const valRaw = row.enabled ?? row.Enabled ?? row.allow ?? row.Allow ?? row.status ?? row.aktif;
+          const enabled = (typeof valRaw === "boolean") ? valRaw : !["0","false","off","no","disabled","lock","locked","tidak"].includes(String(valRaw ?? "").trim().toLowerCase());
+          if (MENU_PERMISSION_ITEMS.some(m => m.key === menuKey)) {
+            out[lvl][menuKey] = enabled;
+          }
+        });
+        return out;
+      }
+      return normalizeMenuPermissions(raw);
     }
 
     function normalizeMenuPermissions(raw) {
@@ -1310,9 +1335,17 @@
 
     function saveOfflineDb(syncBundle) {
       if (!syncBundle) return;
-      offlineDb = Object.assign({ parametersByMachine: {}, drawings: [], datasheets: null, menuPermissions: menuPermissions }, syncBundle);
-      if (syncBundle.menuPermissions) {
-        saveMenuPermissionsLocal(syncBundle.menuPermissions);
+      const prevPerms = clonePermissionsSnapshot(menuPermissions);
+      offlineDb = Object.assign({ parametersByMachine: {}, drawings: [], datasheets: null, menuPermissions: prevPerms }, syncBundle);
+      if (syncBundle.menuPermissions && typeof syncBundle.menuPermissions === 'object') {
+        const hasAnyKey = Boolean(syncBundle.menuPermissions[1] || syncBundle.menuPermissions['1'] || syncBundle.menuPermissions[2] || syncBundle.menuPermissions['2']);
+        if (hasAnyKey) {
+          saveMenuPermissionsLocal(syncBundle.menuPermissions);
+        } else {
+          offlineDb.menuPermissions = prevPerms;
+        }
+      } else {
+        offlineDb.menuPermissions = prevPerms;
       }
       localStorage.setItem(CACHE_KEY, JSON.stringify(offlineDb));
       const el = document.getElementById('lastSyncText');
@@ -1487,6 +1520,8 @@
         try {
           const data = JSON.parse(text);
           if (data && data.data && data.data.sync) saveOfflineDb(data.data.sync);
+          const dbLvlPerms = extractDbLevelPermissions(data);
+          if (dbLvlPerms) saveMenuPermissionsLocal(dbLvlPerms);
           return data;
         } catch (_) {
           setDebug("Bukan JSON (HTTP " + res.status + "): " + text.slice(0, 180));
@@ -2615,19 +2650,24 @@
       saveMenuPermissionsLocal(menuPermissions);
       applyRolePermissions();
 
+      const snap = clonePermissionsSnapshot(menuPermissions);
       const res = await callApi({
-        action: 'saveMenuPermissions',
+        action: 'saveDbLevel',
         actorUser: currentUser.username,
         actorPass: currentUser.password,
-        permissions: clonePermissionsSnapshot(menuPermissions)
-      }, "Menyimpan pengaturan level...");
+        level: activePermLevel,
+        dbLevel: snap,
+        permissions: snap
+      }, "Menyimpan DB_Level...");
 
       if (res && res.status === 'success') {
-        if (res.data && res.data.menuPermissions) saveMenuPermissionsLocal(res.data.menuPermissions);
+        if (res.data && res.data.menuPermissions && (res.data.menuPermissions[1] || res.data.menuPermissions['1'] || res.data.menuPermissions[2] || res.data.menuPermissions['2'])) {
+          saveMenuPermissionsLocal(res.data.menuPermissions);
+        }
         applyRolePermissions();
-        showToast("Pengaturan level tersimpan & aktif!", "success");
+        showToast("Pengaturan level tersimpan ke Spreadsheet & aktif!", "success");
       } else {
-        showToast("Tersimpan di perangkat ini (server belum mendukung saveMenuPermissions)", "success");
+        showToast("Tersimpan di HP (cek Apps Script saveMenuPermissions untuk sinkron antar HP)", "success");
       }
     }
 
