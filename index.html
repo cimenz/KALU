@@ -2868,7 +2868,7 @@
       document.getElementById("histParamContent").innerHTML = "Memuat riwayat...";
       document.getElementById("modalHistParam").classList.add("active"); syncNavBridge();
       clearTimeout(histParamTimer); histParamTimer = setTimeout(() => { renderParamHistory({ status: "error", message: "Timeout memuat riwayat. Coba lagi." }); }, 12000);
-      const res = await callApi({ action: "getParameterHistory", rowIndex: curr.rowIndex, mesin: curr.Mesin || selectedMachine?.keyword_script || targetMesin, param: curr.Nama_Recipe }, "Memuat riwayat...", { silentLoader: true });
+      const res = await callApi({ action: "getParamHistory", rowIndex: curr.rowIndex, mesin: curr.Mesin || selectedMachine?.keyword_script || targetMesin, param: curr.Nama_Recipe }, "Memuat riwayat...", { silentLoader: true });
       renderParamHistory(res || { status: "error", message: "Gagal memuat riwayat." });
     }
   </script>
