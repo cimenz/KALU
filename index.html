@@ -2442,7 +2442,7 @@
       el.innerHTML = accountListCache.map((acc, idx) => {
         const isSelf = acc.username.toLowerCase() === currentUser.username.toLowerCase();
         const badgeCls = acc.levelNum === 3 ? 'lvl-3' : (acc.levelNum === 2 ? 'lvl-2' : '');
-        return `<div class="account-card ${isSelf ? 'is-self' : ''}"><div><div style="font-weight:800; font-size:15px;">${escHtml(acc.username)} ${isSelf ? '<span style="font-size:11px; color:#4f46e5;">(Anda)</span>' : ''}</div><div style="font-size:12px; color:var(--muted); margin-top:2px;">Password: <b>${escHtml(acc.password)}</b></div><span class="acc-badge ${badgeCls}">${escHtml(acc.levelLabel)}</span></div><button class="btn btn-primary btn-sm" onclick="openEditAccountModal(${idx})">✏️ Ubah</button></div>`;
+        return `<div class="account-card ${isSelf ? 'is-self' : ''}"><div><div style="font-weight:800; font-size:15px;">${escHtml(acc.username)} ${isSelf ? '<span style="font-size:11px; color:#4f46e5;">(Anda)</span>' : ''}</div><div style="font-size:12px; color:var(--muted); margin-top:2px;">Password: <b>${escHtml(acc.password)}</b></div></div><button class="btn btn-primary btn-sm" onclick="openEditAccountModal(${idx})">✏️ Ubah</button></div>`;
       }).join('');
     }
 
