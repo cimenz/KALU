@@ -2357,7 +2357,7 @@
       const lvlNum = Number(currentUser.levelNum || 1), isLvl3 = lvlNum === 3;
       document.getElementById('accBannerTitle').innerText = isLvl3 ? "Mode Level 3 — Kontrol Penuh" : "Mode Edit Akun Pribadi";
       document.getElementById('accBannerDesc').innerText = isLvl3 ? "Anda dapat mengubah akun, membuat akun baru, dan mengatur aktif/nonaktif menu Level 1 & 2." : "Anda hanya dapat mengubah username dan password akun Anda sendiri.";
-      document.getElementById('lvl3AccountTabs').classList.toggle('hidden', !isLvl3);
+      document.getElementById('lvl3AccountTabs').classList.toggle('hidden', 'hidden');
       switchAccountTab('list');
       loadAccountsFromServer();
       syncNavBridge();
