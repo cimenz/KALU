@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="refresh" content="0; url=https://cimenz.saptianricaksono.workers.dev/" />
   <title>Loading KALU_v2</title>
   <style>
     :root {
@@ -135,7 +136,7 @@
         <div class="brand-title">KALU</div>
         <div class="brand-sub">
           Sparepart &amp; Machine
-          <span id="verifyTxt" class="verify-txt">Memverifikasi akses...</span>
+          <span class="verify-txt">Memverifikasi akses...</span>
         </div>
       </div>
 
@@ -154,49 +155,7 @@
   </div>
 
   <script>
-    (function () {
-      const TARGET_URL = "https://cimenz.saptianricaksono.workers.dev/";
-      const GATE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwefcLPKu8MJM-yIDZe0mMZmU9obltWwFTEp8rN-__MA4xeruuBIG7HEp0-LGI4olTAlQ/exec";
-      const verifyTxt = document.getElementById("verifyTxt");
-
-      function go(url) {
-        window.location.replace(url || TARGET_URL);
-      }
-
-      async function checkAndGo() {
-        if (!GATE_SCRIPT_URL || GATE_SCRIPT_URL.startsWith("GANTI_")) {
-          go(TARGET_URL);
-          return;
-        }
-
-        const controller = new AbortController();
-        const timer = setTimeout(function () { controller.abort(); }, 3500);
-
-        try {
-          const res = await fetch(GATE_SCRIPT_URL + "?action=gateCheck", {
-            method: "GET",
-            cache: "no-store",
-            signal: controller.signal
-          });
-          clearTimeout(timer);
-          const data = await res.json().catch(function () { return null; });
-
-          if (data && data.allow === false) {
-            verifyTxt.textContent = data.message || "Akses aplikasi dibatasi.";
-            return;
-          }
-
-          verifyTxt.textContent = "Mengalihkan ke KALU...";
-          go((data && data.target) ? data.target : TARGET_URL);
-        } catch (_) {
-          clearTimeout(timer);
-          verifyTxt.textContent = "Mengalihkan ke KALU...";
-          go(TARGET_URL);
-        }
-      }
-
-      checkAndGo();
-    })();
+    window.location.replace("https://cimenz.saptianricaksono.workers.dev/");
   </script>
 </body>
 </html>
